@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>OrgadO · Jugendförderung</title>
+<style>
+:root{
+ --paper:#fcfcfa;--ink:#252730;--muted:#626876;--line:#e1e3e8;--blue:#52658f;--blue-dark:#3e507b;
+ --decentral:#566993;--central:#41485b;--mixed:#6a617d;--light:#e9edf4;--root:#252833;
+ --gutter:clamp(18px,3vw,56px);font:14px/1.45 Inter,"Segoe UI",Arial,sans-serif;
+ font-synthesis:none;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0;white-space:nowrap;line-height:1.3;font-weight:510}
+button:disabled{opacity:.35;cursor:default}
+button:not(:disabled):hover{background-color:#f0f1f5}
+button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #647fb3;outline-offset:3px}
+svg{display:block;flex:none}
+.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:clamp(20px,3.8vw,72px);padding:0 var(--gutter);height:68px;flex-shrink:0;background:white;border-bottom:1px solid var(--line);z-index:3}
+.brand{display:flex;gap:10px;align-items:center;font-size:23px;font-weight:730;letter-spacing:-1.1px}
+.brand svg{height:31px;width:32px}
+.nav{display:flex;align-self:stretch;gap:26px}
+.nav button{position:relative;font-size:14px;color:var(--muted);gap:8px}
+.nav button:hover:not(:disabled){color:var(--ink);background:none}
+.nav button[aria-pressed=true]{color:var(--blue-dark);font-weight:620}
+.nav button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--blue);border-radius:4px 4px 0 0}
+.actions,.tools,.inline,.zoom,.switcher,.history{display:flex;align-items:center}
+.actions{margin-left:auto;gap:10px}
+.history{gap:1px;margin-right:4px;padding-right:13px;border-right:1px solid var(--line)}
+.square{width:34px;height:34px;border-radius:7px;flex-shrink:0;color:#494f5c}
+.btn{height:38px;border-radius:8px;padding:0 14px;font-size:13px;font-weight:560;background:white;border:1px solid #dbdde3;box-shadow:0 1px 2px #1e273508}
+.primary{border-color:transparent;background:var(--blue);color:white;box-shadow:0 1px 2px #2c386322}
+.primary:not(:disabled):hover{background:var(--blue-dark)}
+.danger{color:#ab3e40}
+.btn.danger:not(:disabled):hover,.danger:not(:disabled):hover{background:#fff1f0}
+.caret .icon{width:14px;height:14px}
+.menu{position:relative}
+.pop{position:absolute;background:white;right:0;top:calc(100% + 8px);padding:6px;min-width:220px;border-radius:12px;box-shadow:0 9px 36px #252a4217,0 1px 4px #252a420d;border:1px solid var(--line);z-index:7}
+.pop button{display:flex;justify-content:flex-start;padding:10px;border-radius:6px;font-size:13px;width:100%;gap:10px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px}
+.pop .menu-label{display:block;font-size:11px;font-weight:570;color:var(--muted);padding:7px 10px 4px}
+#workspace{display:flex;flex-direction:column;flex:1;min-height:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:25px var(--gutter) 0}
+.intro{min-width:0}
+h1{font-size:clamp(23px,2.1vw,32px);line-height:1.25;font-weight:640;letter-spacing:-.052em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-bottom:2px}
+.inline{gap:10px}
+.example{color:#555f72;background:#eceef3;padding:3px 8px;border-radius:5px;font-weight:510;font-size:11px;flex-shrink:0}
+.sub{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.55}
+.sub b{font-weight:550;color:#393e49}
+.sub span+span::before{content:"·";padding:0 9px;color:#8f939e}
+.switcher{min-width:0;flex-shrink:0;gap:7px;max-width:60%}
+.segments{display:flex;align-items:center;padding:4px;gap:2px;background:#eeeff2;border-radius:10px;min-width:0}
+#stands{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+#stands button,.segments .create{height:32px;padding:0 15px;border-radius:7px;font-size:13px;color:var(--muted)}
+#stands button span{display:block;max-width:175px;overflow:hidden;text-overflow:ellipsis}
+#stands button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 4px #262c481a,0 0 0 1px #19203f07;font-weight:600}
+#stands button:not([aria-pressed=true]):hover,.segments .create:hover{background:#e2e5eb}
+.segments .create{padding:0 9px;min-width:30px}
+#board{display:flex;position:relative;flex:1;min-height:0;overflow:hidden}
+#canvas{height:100%;width:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdd3dd transparent;outline-offset:-3px}
+#stage{min-height:100%;min-width:100%;width:max-content;height:max-content;display:grid;place-items:center;cursor:grab;user-select:none;touch-action:pan-x pan-y pinch-zoom}
+#stage.pan,#stage.pan *{cursor:grabbing!important}
+#chart{font-family:Inter,"Segoe UI",Arial,sans-serif;overflow:visible}
+#chart text{pointer-events:none}
+.node,.adder{cursor:pointer;outline:none}
+.node .outline{stroke:#8294bd;stroke-width:2.5;fill:none;opacity:0}
+.node:hover .outline,.node:focus-visible .outline,.node.flash .outline,.node.target .outline{opacity:1}
+.node.moving{opacity:.42}
+.node.target .outline{stroke:#374b7a;stroke-width:4}
+#chart.dragging .node{cursor:grabbing}
+.adder circle{fill:#fff;stroke:#c7cdd8;stroke-width:1}
+.adder .plus{stroke:#536689;stroke-width:1.65;stroke-linecap:round}
+.adder:hover circle,.adder:focus-visible circle{fill:var(--blue);stroke:var(--blue)}
+.adder:hover .plus,.adder:focus-visible .plus{stroke:white}
+.adder.on-demand{opacity:0}
+.item:hover .adder,.item:focus-within .adder,.adder.on-demand:focus-visible{opacity:1}
+@media (hover:none){.adder.on-demand{opacity:1}}
+.foot{padding:9px var(--gutter) 23px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;color:#515768;font-size:12px}
+.key{display:inline-flex;gap:8px;align-items:center}
+.key::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--swatch);box-shadow:inset 0 0 0 1px #24304a08}
+.tools{gap:9px}
+.zoom,.tools .surface{border-radius:9px;border:1px solid #dfe1e6;background:white;padding:2px;box-shadow:0 1px 3px #1b254209}
+.zoom .icon,.tools .square .icon{width:17px}
+.zoom #scale{width:54px;font-variant-numeric:tabular-nums;font-size:12px;height:32px;border-radius:5px}
+.zoom i{width:1px;height:19px;background:var(--line);margin:0 3px}
+.tools .surface{height:40px;width:40px}
+#orient[aria-pressed=true]{background:#e9edf6;color:var(--blue-dark)}
+#unassigned{background:#fff2db;color:#795124;border-color:#efdfbc;font-size:12px}
+#notice{position:fixed;left:50%;transform:translateX(-50%);bottom:75px;border-radius:9px;background:#292d38;color:white;font-size:13px;padding:11px 16px;box-shadow:0 4px 18px #131a3020;max-width:90vw;width:max-content;z-index:10;pointer-events:none}
+dialog{background:white;color:var(--ink);border:1px solid #e0e3e9;box-shadow:0 16px 76px #1e294322;border-radius:17px;max-width:min(465px,calc(100% - 24px));width:100%;padding:0}
+dialog::backdrop{background:#1b223240;backdrop-filter:blur(1.5px)}
+dialog form{display:flex;flex-direction:column;max-height:88dvh}
+#editor{margin:0 0 0 auto;max-height:100dvh;height:100dvh;max-width:min(455px,100%);border:none;border-radius:0}
+#editor form{height:100%;max-height:100%}
+.modalhead,.modalfoot{display:flex;align-items:center;gap:9px;padding:18px 23px}
+.modalhead{border-bottom:1px solid var(--line);justify-content:space-between}
+.modalhead h2{font-size:19px;letter-spacing:-.55px;font-weight:640}
+.modalfoot{border-top:1px solid var(--line);justify-content:flex-end}
+.modalfoot .danger{margin-right:auto}
+.fields{padding:22px 24px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+#editor .fields{flex:1}
+.fields>*{flex-shrink:0;min-width:0}
+label.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:560}
+input:not([type=checkbox]),textarea,select{width:100%;min-width:0;background:white;border:1px solid #d3d8e1;border-radius:7px;min-height:39px;padding:9px 10px;font-size:14px;line-height:1.45;font-weight:400}
+select{padding-right:20px;text-overflow:ellipsis}
+textarea{resize:vertical;min-height:76px}
+:where(input,textarea,select):focus{outline:0;border-color:#677ea9;box-shadow:0 0 0 3px #52658f20}
+input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair>*{min-width:0}
+.hint{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.info{padding:11px 13px;background:#f1f4f9;border-radius:8px;color:#495879;font-size:13px}
+details{border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-size:14px;font-weight:570}
+.more{display:grid;gap:15px;margin-top:16px}
+#compare{margin:22px var(--gutter) 0;overflow:auto;flex:1;padding-bottom:28px}
+#compare h2{font-size:18px;font-weight:600;letter-spacing:-.5px}
+.compare-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.compare-top select{width:auto;max-width:100%;min-width:140px}
+#comparison{border:1px solid var(--line);background:white;border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:13px}
+th,td{padding:14px 17px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:#f0f2f6;font-weight:590}
+td{vertical-align:top}
+tr:last-child td{border:none}
+td small{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+td button{white-space:normal;text-align:left;color:var(--blue-dark);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#question{margin-top:14px;max-width:100%}
+#orphans button{justify-content:space-between;text-align:left;white-space:normal;height:auto;padding:12px;overflow-wrap:anywhere}
+#io-warning{font-size:12px;color:#975f22;padding:4px var(--gutter)}
+@media(max-height:760px){.top{height:58px}.head{padding-top:16px}.foot{padding-bottom:13px;padding-top:5px}.sub{margin-top:2px}}
+@media(max-width:980px){
+ .top{gap:26px}.nav{gap:18px}.actions{gap:7px}.history{padding-right:7px}
+ .legend{column-gap:13px;font-size:11px}.key{gap:5px}.key::before{height:10px;width:10px}
+ .switcher{gap:3px}#stands button{padding:0 10px}
+}
+@media(max-width:820px){
+ .top{gap:20px}.actions{gap:5px}.actions .btn{padding:0 9px}.top .nav button span,.actions .file-word,.actions .caret{display:none}
+ .nav{gap:10px}.nav button{width:35px}.nav .icon{width:20px;height:20px}
+ .history{margin-right:1px;padding-right:4px}.brand{font-size:20px;gap:6px}.brand svg{width:26px}
+ .legend{max-width:350px}.example{font-size:10px;padding:2px 6px}
+ .sub{font-size:12px}.sub span+span::before{padding:0 5px}
+ .head{gap:10px}.tools{gap:5px}.foot{gap:10px}.actions #files{width:38px}
+ #stands button{padding:0 9px;font-size:12px}.switcher{max-width:55%}
+}
+@media(max-width:720px){
+ .head{flex-direction:column;align-items:stretch;gap:13px}.switcher{max-width:100%;justify-content:space-between}
+ .intro{display:flex;gap:15px;align-items:center;justify-content:space-between}.intro .inline{min-width:0}
+ .sub{flex-shrink:0}.legend{max-width:320px;row-gap:6px}.nav{gap:4px}
+ .foot{flex-wrap:wrap}.actions .add-word{display:none}.actions #add{width:38px}
+ .actions .pop{right:-40px}.sub span:nth-child(n+2){display:none}
+}
+@media(min-width:596px) and (max-width:820px){
+ .actions .file-word,.actions .add-word{display:inline}
+ .actions #files,.actions #add{width:auto;padding:0 10px}
+ .actions .pop{right:0}
+}
+@media(min-width:541px) and (max-width:595px){
+ .actions .add-word{display:inline}.actions #add{width:auto}
+ .actions .pop{right:0}
+}
+@media(max-width:540px){
+ :root{--gutter:14px}.top{gap:12px;height:56px}.brand{font-size:18px}.brand svg{width:23px}.nav button{width:30px}
+ .actions .btn{height:34px}.actions #add,.actions #files{width:34px}
+ .history{display:none}.intro{gap:6px}.intro h1{font-size:20px}.inline{gap:6px}.example{font-size:10px}
+ .legend{display:none}.tools{margin-left:auto}.foot{padding-bottom:13px;padding-top:3px}.head{padding-top:15px}
+ .fields{padding:17px}.modalhead,.modalfoot{padding:15px}.modalfoot .btn{padding:0 10px}
+ .modalfoot .danger span{display:none}.modalfoot{gap:6px}
+ th,td{padding:10px 8px;font-size:12px}.compare-top{gap:8px}.compare-top h2{width:100%}
+ #notice{bottom:69px}.pop button{padding:12px 10px}
+}
+@media(max-width:370px){.example{display:none}.top{gap:6px}.segments .create{padding:0 5px}#stands button{padding:0 6px}}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+ body,#workspace,#board,#canvas,#stage,#compare{height:auto!important;min-height:0!important;overflow:visible!important;display:block;width:100%;background:white}
+ [hidden],.top,.foot,.switcher,.adder,.outline,#notice,dialog,#io-warning,.compare-top select{display:none!important}
+ .head{padding:0 0 5mm}.head::after{content:attr(data-print);font-size:16px;font-weight:600}
+ #chart{width:100%!important;height:auto!important;max-height:150mm}#compare{margin:0}tr{break-inside:avoid}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9v7M5 22v-6h22v6M16 16v6" stroke="#64759a" stroke-width="2.1" stroke-linejoin="round" fill="none"/><rect x="10.5" y="2" width="11" height="9" rx="2.4" fill="#2c3345"/><g fill="#586b97"><rect x=".5" y="20" width="9" height="9" rx="2.3"/><rect x="11.5" y="20" width="9" height="9" rx="2.3"/><rect x="22.5" y="20" width="9" height="9" rx="2.3"/></g></svg>OrgadO</div>
+ <nav class="nav" aria-label="Ansicht">
+  <button id="show-chart" data-i="org" title="Organigramm" aria-label="Organigramm" aria-pressed="true"><span>Organigramm</span></button>
+  <button id="show-compare" data-i="compare" title="Varianten vergleichen" aria-label="Vergleich" aria-pressed="false"><span>Vergleich</span></button>
+ </nav>
+ <div class="actions">
+  <div class="history">
+   <button class="square" id="undo" data-i="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled></button>
+   <button class="square" id="redo" data-i="redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen" disabled></button>
+  </div>
+  <div class="menu">
+   <button class="btn" id="files" data-i="folder" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu" title="Projekt und Export" aria-label="Projekt und Export"><span class="file-word">Projekt</span><span class="caret" data-i="down"></span></button>
+   <div id="file-menu" class="pop" hidden>
+    <div class="menu-label">Projekt</div>
+    <button id="new" data-i="new">Leeres Projekt</button>
+    <button id="load" data-i="open">Datei öffnen …</button>
+    <button id="save" data-i="save">Projekt speichern …</button>
+    <button id="demo" data-i="org">Beispiel laden</button>
+    <hr>
+    <div class="menu-label">Export</div>
+    <button id="export" data-i="image">Organigramm als SVG</button>
+    <button id="print" data-i="print">Drucken / PDF</button>
+    <hr><div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
+   </div>
+  </div>
+  <button class="btn primary" id="add" data-i="plus" title="Einheit hinzufügen" aria-label="Einheit hinzufügen"><span class="add-word">Einheit hinzufügen</span></button>
+ </div>
+</header>
+<input hidden id="upload" type="file" accept=".json,.orgado,application/json">
+<div id="io-warning" role="status" hidden></div>
+<main id="workspace">
+ <div class="head">
+  <div class="intro">
+   <div class="inline"><h1 id="project">Jugendförderung</h1><span class="example" id="example">Beispiel</span></div>
+   <p class="sub" id="sub"></p>
+  </div>
+  <div class="switcher">
+   <div class="segments"><div id="stands" role="group" aria-label="Organisationsstand"></div>
+    <button class="create" id="copy" data-i="plus" title="Neue Variante erstellen" aria-label="Neue Variante erstellen"></button>
+   </div>
+   <div class="menu">
+    <button class="square" id="extra" data-i="more" title="Optionen" aria-label="Optionen" aria-expanded="false" aria-controls="extra-menu"></button>
+    <div class="pop" id="extra-menu" hidden>
+     <button data-i="edit" id="edit-stand">Variante bearbeiten</button>
+     <button data-i="copy" id="duplicate">Als Variante kopieren</button>
+     <button data-i="bin" class="danger" id="remove-stand">Variante löschen</button>
+     <hr><button data-i="undo" id="undo-small">Rückgängig</button>
+     <button data-i="redo" id="redo-small">Wiederholen</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="board">
+  <div id="canvas" tabindex="0" aria-label="Organigramm, verschiebbar und zoombar">
+   <div id="stage"><svg id="chart" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Hierarchie der Organisationseinheiten"></svg></div>
+  </div>
+ </div>
+ <div class="foot" id="foot">
+  <div id="legend" class="legend"></div>
+  <div class="tools">
+   <button class="btn" id="unassigned" hidden></button>
+   <button class="square surface" id="orient" aria-pressed="false" data-i="layout" aria-label="Alle Einheiten einer Ebene nebeneinander" title="Alle Einheiten einer Ebene nebeneinander"></button>
+   <div class="zoom">
+    <button class="square" id="minus" data-i="minus" aria-label="Verkleinern" title="Verkleinern"></button>
+    <button id="scale" title="Originalgröße" aria-label="Originalgröße">100 %</button>
+    <button class="square" id="plus" data-i="plus" aria-label="Vergrößern" title="Vergrößern"></button><i></i>
+    <button class="square" id="fit" data-i="fit" aria-label="Gesamtes Organigramm einpassen" title="Gesamtes Organigramm einpassen"></button>
+   </div>
+  </div>
+ </div>
+ <section id="compare" hidden>
+  <div class="compare-top"><h2>Änderungen gegenüber</h2><select id="base" aria-label="Vergleichsstand"></select></div>
+  <div id="comparison"></div><p id="question" class="info" hidden></p>
+ </section>
+</main>
+<dialog id="editor" aria-labelledby="editor-heading">
+ <form id="unit-form">
+  <div class="modalhead"><h2 id="editor-heading">Einheit hinzufügen</h2><button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button></div>
+  <div class="fields">
+   <label class="field">Bezeichnung<input id="name" required maxlength="110" autocomplete="off" placeholder="z. B. Jugendhaus Nord"></label>
+   <div class="pair">
+    <label class="field">Typ<select id="type"></select></label>
+    <label class="field" id="code-label">Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"></label>
+   </div>
+   <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
+   <label class="field" id="scope-label">Ausrichtung<select id="scope"><option>Dezentral</option><option>Zentral</option><option>Gemischt</option></select></label>
+   <label class="field">Aufgaben<textarea id="tasks" rows="3" maxlength="6000" placeholder="Wofür ist die Einheit verantwortlich?"></textarea></label>
+   <details id="details"><summary>Fachliches Profil</summary>
+    <div class="more">
+     <label class="field">Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"></label>
+     <label class="field">Zielgruppen<input id="audience" maxlength="300"></label>
+     <label class="field">Funktion im Gesamtsystem<input id="function" maxlength="300" placeholder="z. B. Fachberatung, Koordination"></label>
+     <label class="field">Organisationsprinzipien<textarea id="principles" maxlength="1500" placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"></textarea></label>
+    </div>
+   </details>
+   <p class="hint" id="stand-info"></p>
+  </div>
+  <div class="modalfoot">
+   <button type="button" id="delete" class="square danger" data-i="bin" aria-label="Einheit entfernen" title="Einheit entfernen"></button>
+   <button class="btn" type="button" data-close>Abbrechen</button><button type="submit" class="btn primary" id="apply">Hinzufügen</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="popup" aria-labelledby="pop-heading">
+ <form id="pop-form">
+  <div class="modalhead"><h2 id="pop-heading"></h2><button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button></div>
+  <div class="fields">
+   <p id="pop-text" class="hint"></p>
+   <label id="pop-name-label" class="field"><span id="pop-label">Name</span><input id="pop-name" maxlength="85" required autocomplete="off"></label>
+   <label id="pop-note-label" class="field">Grundidee und offene Fragen<textarea id="pop-note" rows="3" maxlength="3000"></textarea></label>
+   <div id="orphans" class="more" hidden></div>
+  </div>
+  <div class="modalfoot"><button class="btn" type="button" data-close>Abbrechen</button><button type="submit" class="btn primary" id="pop-ok">Speichern</button></div>
+ </form>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const paths={
+ org:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+ compare:"M3 4h7v16H3zM14 4h7v16h-7z",
+ folder:"M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+ open:"M3 18V6a2 2 0 0 1 2-2h5l2 3h7v3M3 19l3-9h16l-3 9z",
+ new:"M14 2H5v20h14V7zM14 2v5h5M9 14h6m-3-3v6",
+ print:"M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1",
+ save:"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+ image:"M3 3h18v18H3zM3 17l5-5 4 4 4-6 5 6M8 7h.5v.5H8z",
+ plus:"M12 5v14M5 12h14",minus:"M5 12h14",close:"M6 6l12 12M18 6 6 18",
+ down:"M6 9l6 6 6-6",more:"M4.5 11.8h.4v.4h-.4zM11.8 11.8h.4v.4h-.4zM19.1 11.8h.4v.4h-.4z",
+ undo:"M4 5v6h6M4 11l4-4a7 7 0 1 1 1 11",redo:"M20 5v6h-6M20 11l-4-4a7 7 0 1 0-1 11",
+ bin:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
+ edit:"M14.5 5.5l4 4M4 16l13-13 4 4L8 20l-5 1z",
+ copy:"M9 9h12v12H9zM15 6V3H3v12h3",
+ fit:"M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5",
+ layout:"M9 3h6v4H9zM12 7v4M4 14v-3h16v3M12 11v3M2 16h4v5H2zM10 16h4v5h-4zM18 16h4v5h-4z",
+ building:"M2 8l10-6 10 6H2zM5 11v7M10 11v7M14 11v7M19 11v7M3 21h18",
+ house:"M3 10l9-7 9 7M5 9v12h14V9M10 21v-7h4v7",
+ meet:"M4 4h16a1 1 0 0 1 1 1v11H10l-6 5v-5H3V5a1 1 0 0 1 1-1zM7 9h10M7 12h6",
+ media:"M3 4h18v13H3zM8 21h8M12 17v4M10 8l5 2.5L10 13z",
+ campus:"M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7",
+ layers:"M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+ project:"M4 22V4m0 1c6-5 10 4 16-1v11c-6 5-10-4-16 1",
+ compass:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zM16 8l-2.5 5.5L8 16l2.5-5.5z",
+ tree:"M7 16h10l-3-5h2l-4-8-4 8h2zM12 16v5m-4 0h8",
+ arrow:"M5 12h14m-5-5 5 5-5 5"
+};
+function icon(key){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[key]+'"/></svg>'}
+document.querySelectorAll("[data-i]").forEach(b=>b.insertAdjacentHTML("afterbegin",icon(b.dataset.i)));
+const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+const types={"Abteilung":"building","Sachgebiet":"org","Jugendhaus":"house","Jugendtreff":"meet","Fachstelle":"compass","Querschnittsaufgabe":"layers","Medienpädagogik":"media","Bildungsangebot":"campus","Mobiles Angebot":"compass","Spielplatz":"tree","Projekt":"project","Team":"org","Angebot":"layers","Sonstige Einheit":"folder"};
+const fields=["name","type","code","scope","tasks","area","audience","function","principles"];
+const scopes=["Dezentral","Zentral","Gemischt"];
+const palette={Abteilung:"#252833",Dezentral:"#566993",Zentral:"#41485b",Gemischt:"#6a617d",Einheit:"#e9edf4"};
+const storageKey="orgado.projekt.1";
+const clone=value=>JSON.parse(JSON.stringify(value));
+const uid=()=>"n"+crypto.getRandomValues(new Uint32Array(2)).join("-");
+const rootId="root";
+function make(id,parent,name,type,extra={}){
+ return {id,parent,name,type,code:"",scope:"Dezentral",tasks:"",area:"",audience:"",function:"",principles:"",...extra}
+}
+function start(name){
+ return {format:"OrgadO-1",example:false,current:"ist",variants:[{id:"ist",name:"Ist-Stand",note:"",units:[make(rootId,null,name,"Abteilung",{scope:"Zentral",code:"Abteilungsleitung"})]}]}
+}
+function example(){
+ const db=start("Jugendförderung"), v=db.variants[0], units=v.units;
+ db.example=true;
+ units[0].tasks="Fachliche und organisatorische Leitung der Jugendförderung.";
+ v.note="Beispiel mit sieben dezentralen und zwei zentralen Sachgebieten. Die Namen, Aufgaben und Zuordnungen sind Platzhalter.";
+ const areas=["Nord","Nordost","Ost","Mitte","Süd","Südwest","West"];
+ areas.forEach((area,i)=>{
+  const id="sg"+(i+1);
+  units.push(make(id,rootId,area,"Sachgebiet",{area,code:"SG 0"+(i+1),principles:"Sozialraumorientierung",tasks:"Angebote im Sozialraum koordinieren und Einrichtungen fachlich begleiten."}));
+  units.push(make("haus"+i,id,"Jugendhaus "+area,"Jugendhaus",{area,tasks:"Offene Kinder- und Jugendarbeit im Stadtteil."}));
+  if([0,3,6].includes(i))units.push(make("treff"+i,id,"Jugendtreff "+area,"Jugendtreff",{area}));
+ });
+ units.push(make("sg8",rootId,"Querschnitt","Sachgebiet",{code:"SG 08",scope:"Zentral",tasks:"Stadtweite Querschnittsaufgaben koordinieren."}),
+  make("sg9",rootId,"Medien & Projekte","Sachgebiet",{code:"SG 09",scope:"Zentral",tasks:"Medienpädagogik und Projekte koordinieren."}),
+  make("beratung","sg8","Fachberatung","Fachstelle",{scope:"Zentral",area:"Stadtweit"}),
+  make("beteiligung","sg8","Beteiligung","Querschnittsaufgabe",{scope:"Zentral"}),
+  make("medien","sg9","Medienpädagogik","Medienpädagogik",{scope:"Zentral",area:"Stadtweit"}),
+  make("campus","sg9","Campus Neckarstadt-West","Bildungsangebot",{area:"Neckarstadt-West",audience:"Grundschulkinder",tasks:"Außerschulische Bildungs- und Freizeitangebote im Stadtteil koordinieren."}));
+ const a=clone(v),b=clone(v);
+ Object.assign(a,{id:"v1",name:"Variante 1",note:"Das zentrale Sachgebiet Medien & Projekte wird aufgeteilt. Reicht die verfügbare Leitungszeit für den Campus sowie die Einrichtungen im Westen?"});
+ a.units=a.units.filter(u=>u.id!=="sg9");
+ a.units.find(u=>u.id==="medien").parent="sg8";
+ a.units.find(u=>u.id==="campus").parent="sg7";
+ Object.assign(b,{id:"v2",name:"Variante 2",note:"Nord und Nordost werden gemeinsam geleitet. Wie kann die Präsenz der Leitung in beiden Sozialräumen gesichert werden?"});
+ b.units=b.units.filter(u=>u.id!=="sg2");
+ Object.assign(b.units.find(u=>u.id==="sg1"),{name:"Nord & Nordost",area:"Nord, Nordost"});
+ b.units.forEach(u=>{if(u.parent==="sg2")u.parent="sg1"});
+ db.variants.push(a,b);
+ return db
+}
+function validate(p){
+ const invalid=()=>{throw Error("Ungültiges OrgadO-Projekt")};
+ const str=(s,max=6000)=>typeof s==="string"&&s.length<=max;
+ const validId=id=>str(id,100)&&/^[a-zA-Z0-9_-]+$/.test(id);
+ if(p?.format!=="OrgadO-1"||!Array.isArray(p.variants)||!p.variants.length||p.variants[0].id!=="ist"||typeof p.example!=="boolean")invalid();
+ const all=new Set();
+ for(const v of p.variants){
+  if(!validId(v.id)||all.has(v.id)||!str(v.name,85)||!v.name.trim()||!str(v.note,3000)||!Array.isArray(v.units)||!v.units.length||v.units.length>2000)invalid();
+  all.add(v.id);
+  const map=new Map();
+  for(const u of v.units){
+   if(!validId(u.id)||map.has(u.id)||!fields.every(f=>str(u[f]))||!u.name.trim()||!str(u.name,110)||!str(u.code,24)||!Object.hasOwn(types,u.type)||!scopes.includes(u.scope))invalid();
+   if((u.id===rootId)!==(u.type==="Abteilung")||u.id===rootId&&u.parent!==null)invalid();
+   map.set(u.id,u)
+  }
+  if(!map.has(rootId))invalid();
+  for(let u of v.units){
+   const seen=new Set();
+   while(u.parent!==null){
+    if(!map.has(u.parent)||seen.has(u.id)||seen.size>=100)invalid();
+    seen.add(u.id);u=map.get(u.parent)
+   }
+  }
+ }
+ if(!all.has(p.current))invalid();
+ return p
+}
+let db,restored=true;
+try {const saved=localStorage.getItem(storageKey);db=saved?validate(JSON.parse(saved)):example()}
+catch{db=example();restored=false;$("io-warning").hidden=false;$("io-warning").textContent="Lokaler Speicher nicht verfügbar oder ungültig. Bitte speichere Änderungen über Projekt als Datei."}
+let mode="chart",baseId=null,editId=null,undoStack=[],redoStack=[],timer,focusTimer;
+const current=()=>db.variants.find(v=>v.id===db.current);
+const units=()=>current().units;
+const get=id=>units().find(u=>u.id===id);
+const label=u=>u?(u.code&&u.type==="Sachgebiet"?u.code+" · ":"")+u.name:"Ohne Zuordnung";
+function notify(msg){clearTimeout(timer);$("notice").textContent=msg;$("notice").hidden=false;timer=setTimeout(()=>$("notice").hidden=true,3100)}
+function persist(){
+ try{
+  if(!restored)throw Error();
+  localStorage.setItem(storageKey,JSON.stringify(db));
+  $("save-state").textContent="Lokal im Browser gespeichert";
+  $("io-warning").hidden=true
+ }catch{
+  $("save-state").textContent="Als Datei speichern";
+  $("io-warning").hidden=false;$("io-warning").textContent="Automatisches Speichern ist nicht verfügbar. Sichere das Projekt als Datei."
+ }
+}
+function change(action,msg,focus){
+ const old=clone(db);
+ action();
+ try{validate(db)}catch{db=old;notify("Diese Änderung ist nicht möglich. Prüfe die Hierarchie und die Eingaben.");return}
+ undoStack.push(old);if(undoStack.length>45)undoStack.shift();redoStack=[];
+ persist();render(focus);if(msg)notify(msg)
+}
+function historyMove(from,to){
+ if(!from.length)return;
+ to.push(db);db=from.pop();persist();render();notify(from===undoStack?"Änderung rückgängig gemacht":"Änderung wiederholt")
+}
+function choose(id){
+ if(db.current===id)return;
+ if(baseId===id)baseId=db.current;
+ db.current=id;persist();render()
+}
+function render(focus){
+ const v=current(),sg=units().filter(u=>u.type==="Sachgebiet"), title=get(rootId).name;
+ document.title="OrgadO · "+title;
+ $("project").textContent=title;$("project").title=title;$("example").hidden=!db.example;
+ document.querySelector(".head").dataset.print=v.name;
+ const meta=[sg.length+" "+(sg.length===1?"Sachgebiet":"Sachgebiete")];
+ for(const s of scopes){const n=sg.filter(u=>u.scope===s).length;if(n)meta.push(n+" "+s.toLowerCase())}
+ if(!sg.length)meta.push((units().length-1)+" weitere Einheiten");
+ if(db.example)meta.push(sg.length===8?"Ziel erreicht":"Ziel 8");
+ $("sub").innerHTML=meta.map((m,i)=>"<span>"+(i?m:"<b>"+m+"</b>")+"</span>").join("");
+ $("stands").replaceChildren(...db.variants.map(s=>{
+  const b=document.createElement("button");b.setAttribute("aria-pressed",s.id===v.id);
+  b.title=s.name;b.innerHTML="<span>"+esc(s.name)+"</span>";b.onclick=()=>choose(s.id);return b
+ }));
+ const selected=$("stands").querySelector('[aria-pressed="true"]');
+ if(selected.offsetLeft+selected.offsetWidth>$("stands").offsetWidth+$("stands").offsetLeft+$("stands").scrollLeft||selected.offsetLeft<$("stands").offsetLeft+$("stands").scrollLeft)
+  selected.scrollIntoView({block:"nearest",inline:"nearest"});
+ for(const suffix of ["","-small"]){
+  $("undo"+suffix).disabled=!undoStack.length;$("redo"+suffix).disabled=!redoStack.length
+ }
+ $("remove-stand").disabled=v.id==="ist";
+ $("edit-stand").innerHTML=icon("edit")+(v.id==="ist"?"Ist-Stand beschreiben":"Variante bearbeiten");
+ const missing=units().filter(u=>!u.parent&&u.id!==rootId);
+ $("unassigned").hidden=!missing.length;$("unassigned").textContent=missing.length+" offen";
+ $("legend").innerHTML=[...scopes.filter(s=>sg.some(u=>u.scope===s)),...(units().some(u=>u.type!=="Sachgebiet"&&u.id!==rootId)?["Einheit"]:[])].map(s=>'<span class="key" style="--swatch:'+palette[s]+'">'+({Dezentral:"Dezentrale Sachgebiete",Zentral:"Zentrale Sachgebiete",Gemischt:"Gemischte Sachgebiete",Einheit:"Einrichtungen & Angebote"})[s]+'</span>').join("");
+ if(db.variants.length===1)mode="chart";
+ $("show-compare").disabled=db.variants.length===1;
+ $("show-compare").title=db.variants.length===1?"Lege zum Vergleichen eine Variante an":"Varianten vergleichen";
+ const graph=mode==="chart";
+ $("show-chart").setAttribute("aria-pressed",graph);$("show-compare").setAttribute("aria-pressed",!graph);
+ $("board").hidden=$("foot").hidden=!graph;$("compare").hidden=graph;$("export").disabled=!graph;
+ $("add").disabled=!graph;
+ if(graph)draw(focus);else compare()
+}
+// Lay out the tree in logical coordinates, independently of zoom and panning.
+let fullRows=false,zoom=1,autoFit=true,layout={w:1,h:1},positions=new Map(),drawing=0;
+const chart=$("chart"),canvas=$("canvas"),stage=$("stage");
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+const measure=document.createElement("canvas").getContext("2d");
+const font='Inter, "Segoe UI", Arial, sans-serif';
+function wrap(text,width,size,weight){
+ measure.font=weight+" "+size+"px "+font;
+ const fits=s=>measure.measureText(s).width<=width;
+ let words=text.trim().split(/\s+/),line="",lines=[];
+ for(let word of words){
+  if(line&&fits(line+" "+word)){line+=" "+word;continue}
+  if(line)lines.push(line);line="";
+  while(!fits(word)){
+   const splits={"Neckarstadt-West":"Neckar","Medienpädagogik":"Medien","Fachberatung":"Fach","Querschnitt":"Quer","Abteilungsleitung":"Abteilungs","Jugendförderung":"Jugend","Jugendtreff":"Jugend","Jugendhaus":"Jugend"};
+   let cut=splits[word]?.length||word.lastIndexOf("-")+1;
+   if(cut===word.length||cut<1||!fits(word.slice(0,cut)+"-")){
+    cut=1;while(cut+1<word.length&&fits(word.slice(0,cut+1)+"-"))cut++
+   }
+   const part=word.slice(0,cut);lines.push(part+(part.endsWith("-")?"":"-"));word=word.slice(cut)
+  }
+  line=word
+ }
+ if(line)lines.push(line);
+ return lines
+}
+function draw(focus){
+ if(mode!=="chart"||!canvas.clientWidth)return;
+ const revision=++drawing, width=canvas.clientWidth, height=canvas.clientHeight;
+ const short=height<490, gutter=width<800?12:30;
+ const gap=width<850?10:width<1450?15:19, root=get(rootId);
+ const groups=new Map();
+ for(const node of units()){if(!groups.has(node.parent))groups.set(node.parent,[]);groups.get(node.parent).push(node)}
+ const branches=(groups.get(rootId)||[]).length;
+ const card=clamp(Math.floor((width-2*gutter-(branches-1)*gap)/Math.max(1,branches)),width<800?108:119,171);
+ const rowHeights=[],dense=width<880&&branches>=6;
+ function linesFor(u,w,size,bold){
+  if(["Jugendhaus","Jugendtreff"].includes(u.type)&&u.name.startsWith(u.type+" ")){
+   return [...wrap(u.type,w,size,530),...wrap(u.name.slice(u.type.length+1),w,size,530)]
+  }
+  return wrap(u.name,w,size,bold?610:530)
+ }
+ function prepare(u,level=0){
+  const first=u.id===rootId,sg=u.type==="Sachgebiet";
+  const children=(groups.get(u.id)||[]).map(child=>prepare(child,level+1));
+  const stack=!fullRows&&level>0&&children.length>1&&children.every(c=>!c.children.length&&!c.sg);
+  const w=first?Math.max(dense?292:245,card*1.72):card;
+  const size=first?(dense?22:18):sg?(dense?16:card<124?14:15):(dense?15:card<124?12.5:13.5);
+  const leading=Math.ceil(size*1.25);
+  const lines=linesFor(u,w-(first?76:sg?12:10),size,sg||first);
+  const prefix=first?(u.code||"Abteilungsleitung"):sg?(u.code||"Sachgebiet"):u.code;
+  const pre=wrap(prefix,w-(first?76:16),dense?14:first?11.5:11,540);
+  const h=first?Math.max(70,lines.length*leading+pre.length*15+27):
+    sg?Math.max(short?65:74,lines.length*leading+pre.length*14+20):
+    Math.max(short?69:78,lines.length*leading+pre.length*14+(short?35:41));
+  const tw=Math.max(w,stack?w:children.reduce((sum,c)=>sum+c.tw,0)+gap*(children.length-1));
+  rowHeights[level]=Math.max(h,rowHeights[level]||0);
+  return {u,first,sg,children,stack,w,h,tw,size,leading,lines,pre,level,dense}
+ }
+ const tree=prepare(root);
+ positions=new Map();
+ const rendered=[],edges=[];
+ let far=0;
+ const round=n=>Math.round(n*10)/10;
+ function place(n,x,y){
+  Object.assign(n,{x,y});n.h=rowHeights[n.level];
+  rendered.push(n);positions.set(n.u.id,n);const start=y+n.h;
+  far=Math.max(far,start);
+  if(!n.children.length)return;
+  const cy=start+(n.first?(short?66:92):(short?50:68));
+  if(n.stack){
+   const spine=x-n.w/2+1;
+   let next=cy,lastFork=0;
+   for(const c of n.children){
+    c.w-=12;
+    c.size=dense?15:Math.min(13,c.size);
+    c.lines=linesFor(c.u,c.w-(dense?6:10),c.size,false);
+    c.pre=wrap(c.u.code,c.w-10,11,540);
+    c.h=Math.max(rowHeights[c.level],c.lines.length*c.leading+c.pre.length*14+(short?35:41));
+    const fork=next+c.h/2;
+    Object.assign(c,{x:x+6,y:next});
+    rendered.push(c);positions.set(c.u.id,c);far=Math.max(far,next+c.h);
+    if(c===n.children[0]){
+     const mid=start+(cy-start)*.55;
+     edges.push('M'+x+' '+start+' V'+(mid-5)+' q0 5 -5 5 H'+(spine+5)+' q-5 0 -5 5 V'+fork)
+    }else edges.push('M'+spine+' '+lastFork+' V'+fork);
+    edges.push("M"+spine+" "+fork+" h11");
+    lastFork=fork;next+=c.h+(short?12:17)
+   }
+  }else{
+   const total=n.children.reduce((sum,c)=>sum+c.tw,0)+(n.children.length-1)*gap;
+   let left=x-total/2;
+   for(const c of n.children){place(c,left+c.tw/2,cy);left+=c.tw+gap}
+   if(n.children.length===1){edges.push("M"+x+" "+start+" V"+cy);return}
+   const a=n.children[0].x,b=n.children.at(-1).x,mid=round(start+(cy-start)*.54);
+   edges.push("M"+x+" "+start+" V"+mid+" M"+a+" "+cy+" V"+(mid+6)+" q0 -6 6 -6 H"+(b-6)+" q6 0 6 6 V"+cy);
+   n.children.slice(1,-1).forEach(c=>edges.push("M"+c.x+" "+mid+" V"+cy))
+  }
+ }
+ const pad=width<900?12:24;
+ place(tree,tree.tw/2+pad,short?14:26);
+ layout={w:Math.ceil(tree.tw+pad*2),h:Math.ceil(far+(short?30:42))};
+ chart.setAttribute("viewBox","0 0 "+layout.w+" "+layout.h);
+ chart.innerHTML='<g fill="none" stroke="#a9b0bd" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+edges.join(" ")+'"/></g>'+rendered.map(n=>nodeSVG(n,short)).join("");
+ chart.setAttribute("aria-label","Organigramm "+root.name+", "+current().name);
+ const maxFit=Math.min((width-1)/layout.w,(height-1)/layout.h);
+ if(autoFit)zoom=Math.min(1.12,Math.max(maxFit,width<540 ? .82 : width<960 ? .54 : .64));
+ sizeChart();
+ if(autoFit){canvas.scrollLeft=(canvas.scrollWidth-canvas.clientWidth)/2;canvas.scrollTop=0}
+ if(focus&&positions.has(focus)){
+  const el=chart.querySelector('[data-node="'+focus+'"]');el?.classList.add("flash");
+  clearTimeout(focusTimer);focusTimer=setTimeout(()=>el?.classList.remove("flash"),1800);
+  requestAnimationFrame(()=>{if(revision===drawing)el?.scrollIntoView({block:"nearest",inline:"nearest"})})
+ }
+}
+function nodeSVG(n,short){
+ const {x,y,w,h,first,sg,lines,leading,size,pre,u,dense}=n;
+ const color=first?palette.Abteilung:sg?palette[u.scope]:palette.Einheit;
+ const title=label(u)+" · "+u.type+(sg?" · "+u.scope:"")+(u.tasks?" — "+u.tasks.slice(0,210):"");
+ const txt=(content,tx,ty,sz,weight,fill,anchor="middle")=>'<text x="'+tx+'" y="'+ty+'" fill="'+fill+'" font-weight="'+weight+'" font-size="'+sz+'" text-anchor="'+anchor+'" dominant-baseline="central">'+esc(content)+'</text>';
+ const glyph=(key,left,top,sz,stroke)=>'<g transform="translate('+left+' '+top+') scale('+(sz/24)+')" stroke="'+stroke+'" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></g>';
+ const rad=first?12:9;
+ let text="";
+ if(first){
+  const off=-w/2+63,lineTop=h/2-(lines.length*leading+pre.length*15+3)/2;
+  text+='<rect x="'+(-w/2+15)+'" y="'+(h/2-18)+'" width="36" height="36" rx="8" fill="#ffffff" opacity=".1"/>';
+  text+=glyph("building",-w/2+22,h/2-11,22,"#fafbfd");
+  pre.forEach((s,i)=>text+=txt(s,off,lineTop+7+i*15,dense?14:11.5,480,"#cdd2de","start"));
+  lines.forEach((s,i)=>text+=txt(s,off,lineTop+pre.length*15+3+leading*(i+.5),size,610,"#ffffff","start"))
+ }else if(sg){
+  const lineTop=h/2-(lines.length*leading+pre.length*14+5)/2;
+  pre.forEach((s,i)=>text+=txt(s,0,lineTop+7+14*i,dense?13:11,550,"#e0e5f1"));
+  lines.forEach((s,i)=>text+=txt(s,0,lineTop+pre.length*14+5+leading*(i+.5),size,610,"white"))
+ }else{
+  const ic=short?17:19,top=h/2-(ic+5+pre.length*14+lines.length*leading)/2;
+  text+=glyph(types[u.type],-ic/2,top,ic,"#52648a");
+  pre.forEach((s,i)=>text+=txt(s,0,top+ic+5+(i+.5)*14,11,500,"#60697a"));
+  lines.forEach((s,i)=>text+=txt(s,0,top+ic+5+pre.length*14+leading*(i+.5),size,530,"#2d374e"))
+ }
+ const offset=first?14:sg||n.children.length?(dense?13:10):4;
+ const always=first||sg||n.children.length>0;
+ return '<g class="item" transform="translate('+x+' '+y+')">'+
+  '<g role="button" class="node" tabindex="0" data-node="'+u.id+'" aria-label="'+esc(label(u)+" bearbeiten, "+u.type+(sg?", "+u.scope:""))+'"><title>'+esc(title)+'</title>'+
+  '<rect class="outline" x="'+(-w/2-3)+'" y="-3" width="'+(w+6)+'" height="'+(h+6)+'" rx="'+(rad+3)+'"/>'+
+  '<rect x="'+(-w/2)+'" y="0" width="'+w+'" height="'+h+'" rx="'+rad+'" fill="'+color+'"/>'+text+'</g>'+
+  '<g transform="translate(0 '+(h+offset)+')" role="button" class="adder'+(always?"":" on-demand")+'" data-add="'+u.id+'" tabindex="0" aria-label="Einheit unter '+esc(label(u))+' hinzufügen"><title>Einheit unter '+esc(label(u))+' hinzufügen</title>'+
+  '<rect x="-16" y="-15" width="32" height="30" fill="transparent"/><circle r="'+(dense?13:first?11:9.5)+'"/><path class="plus" d="M-3.5 0h7M0 -3.5v7"/></g></g>'
+}
+function sizeChart(){
+ chart.setAttribute("width",layout.w*zoom);chart.setAttribute("height",layout.h*zoom);
+ $("scale").textContent=Math.round(zoom*100)+" %";$("minus").disabled=zoom<=.12;$("plus").disabled=zoom>=3
+}
+function setZoom(next,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
+ const r=chart.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+ const ax=(c.left+x-r.left)/zoom,ay=(c.top+y-r.top)/zoom;
+ autoFit=false;zoom=clamp(next,.02,3);sizeChart();
+ const after=chart.getBoundingClientRect();
+ canvas.scrollLeft+=after.left+ax*zoom-c.left-x;canvas.scrollTop+=after.top+ay*zoom-c.top-y
+}
+$("plus").onclick=()=>setZoom(zoom*1.2);
+$("minus").onclick=()=>setZoom(zoom/1.2);
+$("scale").onclick=()=>setZoom(1);
+$("fit").onclick=()=>{
+ autoFit=true;zoom=Math.min(1.12,(canvas.clientWidth-1)/layout.w,(canvas.clientHeight-1)/layout.h);sizeChart();
+ canvas.scrollTop=0;canvas.scrollLeft=0
+};
+$("orient").onclick=()=>{
+ fullRows=!fullRows;$("orient").setAttribute("aria-pressed",fullRows);
+ $("orient").title=fullRows?"Einrichtungen kompakt anordnen":"Alle Einheiten einer Ebene nebeneinander";
+ autoFit=true;draw()
+};
+canvas.addEventListener("wheel",e=>{
+ if(!(e.ctrlKey||e.metaKey))return;
+ e.preventDefault();const rect=canvas.getBoundingClientRect();
+ setZoom(zoom*Math.exp(-e.deltaY*.004),e.clientX-rect.x,e.clientY-rect.y)
+},{passive:false});
+let resizing;
+new ResizeObserver(()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(()=>draw())}).observe(canvas);
+// The same editor applies to every node. The selected parent determines its level.
+function descendants(id){
+ const found=new Set([id]),queue=[id];
+ while(queue.length){
+  const next=queue.shift();
+  for(const u of units())if(u.parent===next&&!found.has(u.id)){queue.push(u.id);found.add(u.id)}
+ }
+ return found
+}
+function edit(id=null,parentId=rootId){
+ const unit=id?get(id):null,isRoot=id===rootId;
+ if(id&&!unit)return;
+ editId=id;
+ const p=get(parentId);
+ const data=unit||make("",parentId,"",parentId===rootId?"Sachgebiet":p?.type==="Sachgebiet"?"Jugendhaus":"Angebot",{scope:parentId===rootId?"Dezentral":p?.scope||"Dezentral"});
+ $("editor-heading").textContent=unit?"Einheit bearbeiten":"Einheit hinzufügen";
+ $("apply").textContent=unit?"Speichern":"Hinzufügen";
+ $("type").replaceChildren(...Object.keys(types).filter(t=>isRoot?t==="Abteilung":t!=="Abteilung").map(t=>new Option(t,t)));
+ $("type").disabled=isRoot;
+ for(const f of fields)$(f).value=data[f]||"";
+ $("name").setCustomValidity("");
+ $("name").placeholder=data.type==="Sachgebiet"?"z. B. Nordwest":"z. B. Jugendhaus Nord";
+ $("scope-label").hidden=$("parent-label").hidden=isRoot;
+ $("delete").hidden=!unit||isRoot;
+ $("details").open=false;
+ if(!isRoot){
+  const excluded=unit?descendants(unit.id):new Set();
+  const options=[];
+  function append(u,depth=0){
+   if(excluded.has(u.id))return;
+   const title=(depth?"  ".repeat(depth)+"↳ ":"")+label(u);
+   options.push(new Option(title,u.id));
+   for(const c of units())if(c.parent===u.id)append(c,depth+1)
+  }
+  append(get(rootId));
+  for(const u of units())if(!u.parent&&u.id!==rootId)append(u);
+  options.push(new Option("Ohne Zuordnung",""));
+  $("parent").replaceChildren(...options);$("parent").value=data.parent||""
+ }
+ $("code").placeholder=isRoot?"z. B. Abteilungsleitung":data.type==="Sachgebiet"?"z. B. SG 01":"Optional";
+ $("stand-info").textContent="Bearbeitet wird „"+current().name+"“. Andere Stände bleiben unverändert.";
+ $("editor").showModal();$("editor").querySelector(".fields").scrollTop=0;$("name").focus();$("name").select()
+}
+$("type").onchange=()=>{
+ $("code").placeholder=$("type").value==="Sachgebiet"?"z. B. SG 01":"Optional";
+ $("name").placeholder=$("type").value==="Sachgebiet"?"z. B. Nordwest":"Name der Einheit"
+};
+$("parent").onchange=()=>{
+ const parent=get($("parent").value);
+ if(!editId&&parent&&parent.id!==rootId){
+  $("scope").value=parent.scope;
+  if($("type").value==="Sachgebiet")$("type").value=parent.type==="Sachgebiet"?"Jugendhaus":"Angebot"
+ }
+};
+$("name").oninput=()=>$("name").setCustomValidity("");
+$("unit-form").onsubmit=e=>{
+ e.preventDefault();
+ if(!$("name").value.trim()){$("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");$("name").reportValidity();return}
+ const id=editId||uid();
+ const u={id,parent:id===rootId?null:$("parent").value||null};
+ for(const f of fields)u[f]=$(f).value.trim();
+ $("editor").close();
+ change(()=>{
+  if(editId)Object.assign(get(id),u);else units().push(u)
+ },u.id!==rootId&&!u.parent?"Einheit unter „offen“ abgelegt":editId?"Änderungen gespeichert":"Einheit hinzugefügt",id)
+};
+function popup({title,text="",ok="Speichern",name=null,caption="Bezeichnung",note=null,remove=false,orphans=false},action){
+ $("pop-heading").textContent=title;$("pop-text").hidden=!text;$("pop-text").textContent=text;
+ $("pop-name-label").hidden=$("pop-name").disabled=name===null;
+ $("pop-label").textContent=caption;$("pop-name").value=name||"";$("pop-name").setCustomValidity("");
+ $("pop-note-label").hidden=note===null;$("pop-note").value=note||"";
+ $("orphans").hidden=!orphans;$("pop-ok").hidden=orphans;$("pop-ok").textContent=ok;
+ $("pop-ok").className=remove?"btn danger":"btn primary";
+ $("pop-form").onsubmit=e=>{
+  e.preventDefault();
+  const value=$("pop-name").value.trim();
+  if(name!==null&&!value){$("pop-name").setCustomValidity("Bitte einen Namen eingeben.");$("pop-name").reportValidity();return}
+  if(!orphans)action(value,$("pop-note").value.trim())
+ };
+ $("popup").showModal();
+ if(name!==null){$("pop-name").focus();$("pop-name").select()}
+ else $("popup").querySelector(".modalfoot [data-close]").focus()
+}
+$("pop-name").oninput=()=>$("pop-name").setCustomValidity("");
+function problem(text){$("pop-name").setCustomValidity(text);$("pop-name").reportValidity()}
+$("delete").onclick=()=>{
+ const u=get(editId);if(!u||u.id===rootId)return;
+ const count=units().filter(x=>x.parent===u.id).length;
+ const detail=count?"Die direkt untergeordneten Einheiten ("+count+") bleiben erhalten und wechseln zu „"+label(get(u.parent))+"“.":"Diese Änderung gilt nur für „"+current().name+"“.";
+ popup({title:"Einheit entfernen?",text:"„"+u.name+"“ wird entfernt. "+detail,ok:"Entfernen",remove:true},()=>{
+  $("popup").close();$("editor").close();
+  change(()=>{for(const child of units())if(child.parent===u.id)child.parent=u.parent;current().units=units().filter(x=>x.id!==u.id)},"Einheit entfernt")
+ })
+};
+$("unassigned").onclick=()=>{
+ const buttons=units().filter(u=>u.id!==rootId&&!u.parent).map(u=>{
+  const b=document.createElement("button");b.type="button";b.className="btn";b.innerHTML=esc(label(u))+icon("arrow");
+  b.onclick=()=>{$("popup").close();edit(u.id)};return b
+ });
+ $("orphans").replaceChildren(...buttons);
+ popup({title:"Ohne Zuordnung",text:"Wähle eine Einheit, um sie wieder in das Organigramm einzuordnen. Ihre Untereinheiten bleiben erhalten.",orphans:true})
+};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("add").onclick=()=>edit();
+function activate(target){
+ const item=target.closest("[data-node],[data-add]");
+ if(!item)return;
+ if(item.dataset.add)edit(null,item.dataset.add);else edit(item.dataset.node)
+}
+chart.addEventListener("keydown",e=>{
+ if(["Enter"," "].includes(e.key)){e.preventDefault();activate(e.target)}
+});
+let pointer=null,blockClick=false;
+chart.addEventListener("click",e=>{if(!blockClick)activate(e.target)});
+stage.addEventListener("pointerdown",e=>{
+ blockClick=false;
+ if(e.button!==0||e.pointerType==="touch"||e.target.closest("[data-add]"))return;
+ const node=e.target.closest("[data-node]"),id=node?.dataset.node;
+ pointer={x:e.clientX,y:e.clientY,left:canvas.scrollLeft,top:canvas.scrollTop,id,node,pid:e.pointerId,started:false,reject:id?descendants(id):null}
+});
+stage.addEventListener("pointermove",e=>{
+ const p=pointer;if(!p||e.pointerId!==p.pid)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(!p.started&&Math.hypot(dx,dy)<6)return;
+ if(!p.started){p.started=true;blockClick=true;stage.setPointerCapture(e.pointerId)}
+ if(!p.node||p.id===rootId){
+  stage.classList.add("pan");canvas.scrollLeft=p.left-dx;canvas.scrollTop=p.top-dy;return
+ }
+ chart.classList.add("dragging");p.node.classList.add("moving");
+ const target=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-node]");
+ p.target?.classList.remove("target");
+ p.target=target&&!p.reject.has(target.dataset.node)?target:null;
+ p.target?.classList.add("target");
+ const r=canvas.getBoundingClientRect();
+ if(e.clientX<r.x+30)canvas.scrollLeft-=12;
+ if(e.clientX>r.right-30)canvas.scrollLeft+=12;
+ if(e.clientY<r.y+30)canvas.scrollTop-=10;
+ if(e.clientY>r.bottom-30)canvas.scrollTop+=10
+});
+function endDrag(e){
+ const p=pointer;if(!p||p.pid!==e.pointerId)return;pointer=null;
+ stage.classList.remove("pan");chart.classList.remove("dragging");
+ p.node?.classList.remove("moving");p.target?.classList.remove("target");
+ if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+ if(e.type==="pointerup"&&p.started&&p.target){
+  const dest=p.target.dataset.node;
+  if(get(p.id)&&get(dest)&&get(p.id).parent!==dest){
+   change(()=>{get(p.id).parent=dest},"Verschoben nach „"+get(dest).name+"“",p.id)
+  }
+ }
+ setTimeout(()=>blockClick=false,0)
+}
+window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
+function editStand(copy){
+ const from=current(),base=from.id==="ist"&&!copy;
+ let number=1;while(db.variants.some(v=>v.name==="Variante "+number))number++;
+ popup({title:copy?"Neue Variante":base?"Ist-Stand beschreiben":"Variante bearbeiten",
+   text:copy?"Alle Einheiten und Aufgaben aus „"+from.name+"“ werden unabhängig kopiert.":base?"Der Ist-Stand bleibt die gemeinsame Vergleichsbasis.":"",
+   name:base?null:copy?"Variante "+number:from.name,caption:"Name der Variante",note:copy?"":from.note,ok:copy?"Variante erstellen":"Speichern"},(name,note)=>{
+  if(!base&&db.variants.some(v=>(copy||v.id!==from.id)&&v.name.toLocaleLowerCase()===name.toLocaleLowerCase())){problem("Dieser Name ist bereits vergeben.");return}
+  $("popup").close();
+  if(copy){baseId=from.id;mode="chart";autoFit=true}
+  change(()=>{
+   if(copy){
+    const variant={...clone(from),id:uid(),name,note};db.variants.push(variant);db.current=variant.id
+   }else{if(!base)from.name=name;from.note=note}
+  },copy?"Variante erstellt":"Änderungen gespeichert")
+ })
+}
+$("copy").onclick=$("duplicate").onclick=()=>editStand(true);
+$("edit-stand").onclick=()=>editStand(false);
+$("remove-stand").onclick=()=>{
+ const v=current();if(v.id==="ist")return;
+ popup({title:"Variante löschen?",text:"„"+v.name+"“ wird mit ihren Zuordnungen entfernt. Die anderen Stände bleiben erhalten.",ok:"Löschen",remove:true},()=>{
+  $("popup").close();change(()=>{db.variants=db.variants.filter(x=>x.id!==v.id);db.current="ist"},"Variante gelöscht")
+ })
+};
+$("undo").onclick=$("undo-small").onclick=()=>historyMove(undoStack,redoStack);
+$("redo").onclick=$("redo-small").onclick=()=>historyMove(redoStack,undoStack);
+$("show-chart").onclick=()=>{mode="chart";render()};
+$("show-compare").onclick=()=>{mode="compare";render()};
+$("base").onchange=()=>{baseId=$("base").value;compare()};
+function compare(){
+ const curr=current(),others=db.variants.filter(v=>v!==curr);
+ const base=others.find(v=>v.id===baseId)||others[0];baseId=base.id;
+ $("base").replaceChildren(...others.map(v=>new Option(v.name,v.id)));$("base").value=base.id;
+ const before=new Map(base.units.map(u=>[u.id,u])),after=new Map(curr.units.map(u=>[u.id,u]));
+ const changes=[];
+ function addChange(name,prop,left,right,id){
+  const link=id?'<button data-edit="'+id+'">'+esc(name)+'</button>':esc(name);
+  changes.push('<tr><td><small>'+esc(prop)+'</small>'+link+'</td><td>'+esc(left||"–")+'</td><td>'+esc(right||"–")+'</td></tr>')
+ }
+ const props={name:"Bezeichnung",type:"Typ",scope:"Ausrichtung",code:"Kürzel",tasks:"Aufgaben",area:"Sozialraum",audience:"Zielgruppen",principles:"Organisationsprinzipien",function:"Funktion"};
+ for(const [id,a] of before){
+  const b=after.get(id);
+  if(!b){addChange(label(a),"Entfällt",label(before.get(a.parent)),"–");continue}
+  if(a.parent!==b.parent)addChange(label(b),"Neue Zuordnung",label(before.get(a.parent)),label(after.get(b.parent)),id);
+  for(const field of fields)if(a[field]!==b[field])addChange(label(b),props[field],a[field],b[field],id)
+ }
+ for(const [id,b] of after)if(!before.has(id))addChange(label(b),"Neue Einheit","–",label(after.get(b.parent)),id);
+ const count=v=>v.units.filter(u=>u.type==="Sachgebiet").length;
+ const heading='<table><thead><tr><th>Merkmal / Einheit</th><th>'+esc(base.name)+'</th><th>'+esc(curr.name)+'</th></tr></thead><tbody>';
+ $("comparison").innerHTML=heading+'<tr><td>Sachgebiete</td><td>'+count(base)+'</td><td>'+count(curr)+'</td></tr>'+ 
+  (changes.join("")||'<tr><td colspan="3">Keine Unterschiede bei Struktur und Aufgaben.</td></tr>')+'</tbody></table>';
+ $("question").hidden=!curr.note;$("question").textContent=curr.note
+}
+$("comparison").onclick=e=>{const b=e.target.closest("[data-edit]");if(b)edit(b.dataset.edit)};
+function closeMenus(){
+ for(const id of ["extra","files"]){
+  const button=$(id);$(button.getAttribute("aria-controls")).hidden=true;button.setAttribute("aria-expanded",false)
+ }
+}
+document.addEventListener("click",e=>{
+ const button=e.target.closest("[aria-controls]");
+ if(button){
+  const menu=$(button.getAttribute("aria-controls")),opening=menu.hidden;
+  closeMenus();menu.hidden=!opening;button.setAttribute("aria-expanded",opening)
+ }else closeMenus()
+});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")closeMenus();
+ if(document.querySelector("dialog[open]")||!(e.ctrlKey||e.metaKey))return;
+ const k=e.key.toLowerCase();
+ if(k==="z"||k==="y"){e.preventDefault();$(k==="y"||e.shiftKey?"redo":"undo").click()}
+ if(k==="s"){e.preventDefault();$("save").click()}
+});
+function download(blob,name){
+ const link=document.createElement("a");link.href=URL.createObjectURL(blob);
+ link.download=name.replace(/[\\/:*?"<>|]/g,"-");document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+$("save").onclick=()=>download(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),"OrgadO - "+get(rootId).name+".json");
+$("export").onclick=()=>{
+ const svg=chart.cloneNode(true);
+ svg.querySelectorAll(".adder,.outline").forEach(el=>el.remove());
+ svg.querySelectorAll("g").forEach(el=>{for(const a of Array.from(el.attributes))if(["tabindex","class","data-node","role","aria-label"].includes(a.name))el.removeAttribute(a.name)});
+ svg.removeAttribute("id");svg.setAttribute("width",layout.w);svg.setAttribute("height",layout.h+35);
+ svg.setAttribute("viewBox","0 -35 "+layout.w+" "+(layout.h+35));svg.setAttribute("font-family",'Inter, Segoe UI, Arial, sans-serif');
+ svg.insertAdjacentHTML("afterbegin",'<rect x="0" y="-35" width="'+layout.w+'" height="'+(layout.h+35)+'" fill="white"/><text x="20" y="-8" font-size="13" fill="#48516b">'+esc(current().name)+(db.example?" · Beispiel":"")+'</text>');
+ download(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}),get(rootId).name+" - "+current().name+".svg")
+};
+$("print").onclick=()=>{closeMenus();window.print()};
+function replaceProject(project){
+ $("popup").close();autoFit=true;mode="chart";fullRows=false;$("orient").setAttribute("aria-pressed","false");baseId=null;
+ change(()=>{db=project},"Projekt geöffnet")
+}
+const replaceInfo="Der aktuelle Stand im Browser wird ersetzt. Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
+$("new").onclick=()=>popup({title:"Leeres Projekt",caption:"Name der Abteilung",name:"Jugendförderung",text:replaceInfo,ok:"Projekt anlegen"},name=>replaceProject(start(name)));
+$("demo").onclick=()=>popup({title:"Beispiel laden?",text:replaceInfo,ok:"Beispiel laden"},()=>replaceProject(example()));
+$("load").onclick=()=>{$("upload").value="";$("upload").click()};
+$("upload").onchange=async()=>{
+ const file=$("upload").files[0];if(!file)return;
+ try{
+  if(file.size>15000000)throw Error();
+  const project=validate(JSON.parse(await file.text()));
+  popup({title:"Projekt öffnen?",text:"„"+file.name+"“ mit "+project.variants.length+" Ständen öffnen? "+replaceInfo,ok:"Öffnen"},()=>replaceProject(project))
+ }catch{notify("Die Datei ist kein lesbares OrgadO-Projekt. Der aktuelle Stand bleibt erhalten.")}
+};
+if(!restored)$("save-state").textContent="Als Datei speichern";
+render();
+</script>
+</body>
+</html>
