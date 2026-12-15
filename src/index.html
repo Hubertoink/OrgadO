@@ -107,6 +107,7 @@
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
             <div class="menu-label">OrgadO {{version}}</div>
+            <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
         <button
@@ -129,7 +130,7 @@
             <h1 id="project">Jugendförderung</h1>
             <span class="example" id="example">Beispiel</span>
           </div>
-          <p class="sub" id="sub"></p>
+          <div class="sub" id="sub"></div>
         </div>
         <div class="switcher">
           <div class="segments">
@@ -310,8 +311,8 @@
         <section id="chat-history" hidden>
           <h3>Chatverlauf</h3>
           <p class="hint">
-            Lokal auf diesem Gerät. Beim Fortsetzen gilt der aktuell geöffnete Projektstand. Anhänge bei
-            Bedarf erneut hinzufügen.
+            Lokale Gespräche aus allen Projekten. Beim Fortsetzen gilt der aktuell geöffnete Projektstand.
+            Über „Projekt speichern“ kannst du Gespräche mitnehmen.
           </p>
           <div id="chat-list"></div>
         </section>
@@ -522,7 +523,15 @@
               </label>
             </div>
           </details>
-          <p class="hint" id="stand-info"></p>
+          <section id="stand-info" aria-labelledby="stand-title">
+            <div class="inline">
+              <h3 id="stand-title">Bearbeitet wird:</h3>
+              <button type="button" id="stand-all">Alle verfügbaren</button>
+            </div>
+            <div id="stand-list"></div>
+            <p class="hint" id="stand-help"></p>
+            <p id="stand-error" role="alert" hidden></p>
+          </section>
         </div>
         <div class="modalfoot">
           <button
@@ -538,6 +547,59 @@
         </div>
       </form>
     </dialog>
+    <dialog id="updates" aria-labelledby="updates-heading">
+      <header class="modalhead">
+        <h2 id="updates-heading">OrgadO aktualisieren</h2>
+        <button class="square" data-i="close" data-close aria-label="Schließen"></button>
+      </header>
+      <div class="fields">
+        <div>
+          <p class="hint">Installierte Version {{version}} · Windows x64</p>
+          <h3 id="updates-status" role="status"></h3>
+          <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
+          <p id="updates-info"></p>
+        </div>
+        <label class="save-check">
+          <input id="updates-automatic" type="checkbox" />
+          Beim Start auf GitHub nach Updates suchen
+        </label>
+        <p id="updates-warning" class="danger" role="alert" hidden>Die Einstellung konnte nicht gespeichert werden.</p>
+      </div>
+      <footer class="modalfoot">
+        <button class="btn" data-close id="updates-close">Schließen</button>
+        <button class="btn primary" id="updates-action"></button>
+      </footer>
+    </dialog>
+    <dialog id="save-options" aria-labelledby="save-heading">
+      <form id="save-form">
+        <div class="modalhead">
+          <h2 id="save-heading">Projekt speichern</h2>
+          <button type="button" class="square" data-i="close" data-close aria-label="Schließen"></button>
+        </div>
+        <div class="fields">
+          <p id="save-summary"></p>
+          <label class="save-check">
+            <input id="save-with-chats" type="checkbox" aria-controls="save-conversations" />
+            KI-Verlauf mitspeichern
+          </label>
+          <div id="save-conversations" hidden>
+            <p class="hint">Ausgewählte Gespräche sind in der Datei im Klartext lesbar. Sie können
+              personenbezogene Angaben enthalten. Originalanhänge und der API-Schlüssel bleiben außen vor.</p>
+            <div id="save-chat-list"></div>
+            <details id="save-other">
+              <summary>Weitere lokale Gespräche</summary>
+              <p class="hint">Diese Gespräche können aus anderen Projekten stammen.</p>
+              <div id="save-other-list"></div>
+            </details>
+          </div>
+          <p class="hint" id="save-description" role="status"></p>
+        </div>
+        <div class="modalfoot">
+          <button type="button" class="btn" data-close>Abbrechen</button>
+          <button type="submit" class="btn primary" id="save-confirm" data-i="save">Speichern</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="popup" aria-labelledby="pop-heading">
       <form id="pop-form">
         <div class="modalhead">
@@ -546,6 +608,10 @@
         </div>
         <div class="fields">
           <p id="pop-text" class="hint"></p>
+          <label id="open-chat-label" class="save-check" hidden>
+            <input type="checkbox" id="open-with-chats" />
+            <span id="open-chat-count"></span>
+          </label>
           <label id="pop-name-label" class="field"
             ><span id="pop-label">Name</span><input id="pop-name" maxlength="85" required autocomplete="off"
           /></label>

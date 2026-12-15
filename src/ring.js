@@ -4,12 +4,16 @@ import { clamp } from "./layout.js";
 import { colors, unitColors } from "./model.js";
 const $ = (id) => document.getElementById(id);
 export const ring = $("ring");
-function present(buttons, x, y, radius, palette = false) {
+function present(buttons, x, y, radius, palette = false, copying = false) {
   const extent = radius + (palette ? 26 : 44);
   const scale = Math.min(1, (Math.min(innerWidth, innerHeight) - 16) / (2 * extent));
   const margin = extent * scale + 6;
   ring.classList.toggle("palette", palette);
-  ring.setAttribute("aria-label", palette ? "Kartenfarbe" : "Schnellaktionen");
+  ring.classList.toggle("copying", copying);
+  ring.setAttribute(
+    "aria-label",
+    palette ? "Kartenfarbe" : copying ? "Was möchtest du kopieren?" : "Schnellaktionen",
+  );
   $("wheel").style.setProperty("--radius", radius + "px");
   Object.assign($("wheel").style, {
     left: clamp(x, margin, innerWidth - margin) + "px",
@@ -43,6 +47,18 @@ export function showRing(actions, x, y) {
     return button;
   });
   present(buttons, x, y, actions.length > 6 ? 124 : 104);
+}
+export function showCopyRing(x, y, count, apply) {
+  const buttons = [
+    ["copy", "Nur diese Einheit", "Ohne Untereinheiten", false],
+    ["org", "Ganzer Zweig", count + (count === 1 ? " Einheit" : " Einheiten") + " insgesamt", true],
+  ].map(([glyph, title, detail, whole]) => {
+    const button = ringButton(() => apply(whole));
+    button.setAttribute("aria-label", title);
+    button.innerHTML = icon(glyph) + "<span>" + title + "</span><small>" + detail + "</small>";
+    return button;
+  });
+  present(buttons, x, y, 100, false, true);
 }
 export function showColorRing(selected, x, y, apply) {
   const buttons = Object.keys(colors).map((color) => {

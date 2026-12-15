@@ -24,10 +24,12 @@ import {
 } from "./model.js";
 import { icon } from "./icons.js";
 import { esc, label } from "./cards.js";
-import { clamp, layoutChart } from "./layout.js";
-import { showRing, showColorRing, ring } from "./ring.js";
+import { clamp, layoutChart, minimumZoom } from "./layout.js";
+import { showRing, showColorRing, showCopyRing, ring } from "./ring.js";
 import { enableInstallation } from "./install.js";
+import { enableUpdates } from "./updates.js";
 import { initAgent } from "./agent.js";
+import { projectHistory } from "./chat-file.js";
 
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.i)));
@@ -38,6 +40,7 @@ try {
   const saved = desktop ? desktop.load() : localStorage.getItem(storageKey);
   if (saved === false) throw Error();
   db = saved ? validate(JSON.parse(saved)) : example();
+  delete db.chatHistory;
 } catch {
   db = example();
   restored = false;
@@ -55,7 +58,7 @@ let mode = "chart",
 const current = () => db.variants.find((v) => v.id === db.current);
 const units = () => current().units;
 const get = (id) => units().find((u) => u.id === id);
-const refreshAgent = initAgent(
+const agent = initAgent(
   current,
   () => db.variants,
   (draft, imported) => {
@@ -90,7 +93,7 @@ function persist() {
       "Automatisches Speichern ist nicht verfügbar. Sichere das Projekt als Datei.";
   }
 }
-function change(action, msg, focus, projectChange = false) {
+function change(action, msg, focus, projectChange = null) {
   const old = clone(db);
   action();
   try {
@@ -110,9 +113,9 @@ function change(action, msg, focus, projectChange = false) {
 function historyMove(from, to) {
   if (!from.length) return;
   const { project, projectChange } = from.pop();
-  to.push({ project: db, projectChange });
+  to.push({ project: db, projectChange: projectChange && agent.archive.bookmark() });
   db = project;
-  if (projectChange) refreshAgent(true);
+  if (projectChange) agent.archive.resume(projectChange);
   persist();
   render();
   notify(from === undoStack ? "Änderung rückgängig gemacht" : "Änderung wiederholt");
@@ -125,7 +128,7 @@ function choose(id) {
   render();
 }
 function render(focus) {
-  refreshAgent();
+  agent.refresh();
   const v = current(),
     sg = units().filter((u) => u.type === "Sachgebiet"),
     title = get(rootId).name;
@@ -134,14 +137,24 @@ function render(focus) {
   $("project").title = title;
   $("example").hidden = !db.example;
   document.querySelector(".head").dataset.print = v.name;
-  const meta = [sg.length + " " + (sg.length === 1 ? "Sachgebiet" : "Sachgebiete")];
-  for (const s of scopes) {
-    const n = sg.filter((u) => u.scope === s).length;
-    if (n) meta.push(n + " " + s.toLowerCase());
-  }
-  if (!sg.length) meta.push(units().length - 1 + " weitere Einheiten");
-  if (db.example) meta.push(sg.length === 8 ? "Ziel erreicht" : "Ziel 8");
-  $("sub").innerHTML = meta.map((m, i) => "<span>" + (i ? m : "<b>" + m + "</b>") + "</span>").join("");
+  const breakdown = scopes
+    .map((scope) => {
+      const count = sg.filter((unit) => unit.scope === scope).length;
+      return count ? "<li><b>" + count + "</b> " + scope.toLowerCase() + "</li>" : "";
+    })
+    .join("");
+  const total = sg.length + (sg.length === 1 ? " Sachgebiet" : " Sachgebiete");
+  const goal = db.example ? "<small>" + (sg.length === 8 ? "Ziel erreicht" : "Ziel 8") + "</small>" : "";
+  const others = units().length - 1;
+  $("sub").innerHTML =
+    "<div><strong>" +
+    total +
+    "</strong>" +
+    goal +
+    "</div>" +
+    (breakdown
+      ? '<ul aria-label="Nach Ausrichtung">' + breakdown + "</ul>"
+      : "<span>" + others + (others === 1 ? " weitere Einheit" : " weitere Einheiten") + "</span>");
   $("stands").replaceChildren(
     ...db.variants.map((s) => {
       const b = document.createElement("button");
@@ -213,6 +226,15 @@ const chart = $("chart"),
   stage = $("stage");
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const overlays = [...document.querySelectorAll(".head .intro > *, .head .segments")];
+function coversCard(box, card) {
+  return (
+    card.left < box.right + 10 &&
+    card.right > box.left - 10 &&
+    card.top < box.bottom + 10 &&
+    card.bottom > box.top - 10
+  );
+}
 function reveal(id, center = false) {
   const el = chart.querySelector('[data-node="' + id + '"]');
   if (!el) return;
@@ -228,7 +250,8 @@ function reveal(id, center = false) {
     rect.top < bounds.top + 22 ||
     rect.bottom > bounds.bottom - 50 ||
     rect.left < bounds.left ||
-    rect.right > bounds.right;
+    rect.right > bounds.right ||
+    overlays.some((item) => coversCard(item.getBoundingClientRect(), rect));
   if (center || outside)
     target.scrollIntoView({
       block: "center",
@@ -297,17 +320,40 @@ function draw(focus, animate = true) {
   chart.setAttribute("viewBox", [left, top, layout.w, layout.h].join(" "));
   chart.innerHTML = html;
   chart.setAttribute("aria-label", "Organigramm " + get(rootId).name + ", " + current().name);
-  sizeChart();
   if (autoFit) {
-    canvas.scrollLeft = -left * zoom - width / 2;
-    canvas.scrollTop = (viewTop - top) * zoom;
-  } else if (old.x !== undefined) {
+    positionChart(viewTop - top);
+  } else sizeChart();
+  if (!autoFit && old.x !== undefined) {
     const next = chart.getBoundingClientRect();
     canvas.scrollLeft += next.left - prev.left + (old.x - left) * zoom;
     canvas.scrollTop += next.top - prev.top + (old.y - top) * zoom;
   }
   if (focus) reveal(focus);
   animateLayout(before);
+}
+// Fit into the full canvas first. Leave space only for overlays that actually
+// obscure a card. Manual panning removes the inset without moving the pointer.
+function positionChart(viewOffset = null) {
+  const bounds = canvas.getBoundingClientRect();
+  const blocks = overlays.map((item) => item.getBoundingClientRect());
+  const floor = viewOffset === null ? 0 : minimumZoom(canvas.clientWidth);
+  let inset = 0;
+  for (let pass = 0; pass <= blocks.length; pass++) {
+    stage.style.setProperty("--chart-inset", inset + "px");
+    sizeChart();
+    canvas.scrollLeft = viewOffset === null ? 0 : -layout.x * zoom - canvas.clientWidth / 2;
+    canvas.scrollTop = viewOffset === null ? 0 : viewOffset * zoom;
+    if (pass === blocks.length) break;
+    const cards = [...chart.querySelectorAll(".card, .free-frame")].map((el) => el.getBoundingClientRect());
+    const previous = inset;
+    for (const box of blocks) {
+      if (cards.some((card) => coversCard(box, card)))
+        inset = Math.max(inset, Math.ceil(box.bottom - bounds.top) + 12);
+    }
+    inset = Math.min(inset, Math.max(0, canvas.clientHeight - 48));
+    if (previous === inset) break;
+    zoom = Math.min(zoom, Math.max(floor, (canvas.clientHeight - inset - 1) / layout.h));
+  }
 }
 function sizeChart() {
   chart.setAttribute("width", layout.w * zoom);
@@ -335,9 +381,7 @@ $("fit").onclick = () => {
   stage.classList.remove("pannable");
   autoFit = true;
   zoom = Math.min(1.12, (canvas.clientWidth - 1) / layout.w, (canvas.clientHeight - 1) / layout.h);
-  sizeChart();
-  canvas.scrollTop = 0;
-  canvas.scrollLeft = 0;
+  positionChart();
 };
 $("toggle-vk").onclick = () => {
   if (db.hideVK) delete db.hideVK;
@@ -366,6 +410,7 @@ canvas.addEventListener(
 );
 let resizing, drawnWidth, drawnHeight;
 new ResizeObserver(() => {
+  if (matchMedia("print").matches) return;
   if (canvas.clientWidth === drawnWidth && canvas.clientHeight === drawnHeight) return;
   cancelAnimationFrame(resizing);
   resizing = requestAnimationFrame(() => draw(null, false));
@@ -434,7 +479,70 @@ function personRow(person) {
 $("person-add").onclick = () => personRow();
 
 // The same editor applies to every node. The selected parent determines its level.
-let newPosition, childVK;
+let newPosition, childVK, initialFields;
+function selectedStands() {
+  const ids = new Set(Array.from($("stand-list").querySelectorAll("input:checked:enabled"), (c) => c.value));
+  return db.variants.filter((v) => ids.has(v.id));
+}
+function updateStands() {
+  const selected = selectedStands();
+  const available = $("stand-list").querySelectorAll("input:enabled").length;
+  const all = available === selected.length;
+  $("stand-all").hidden = available < 2;
+  $("stand-all").textContent = all ? "Nur aktueller Stand" : "Alle verfügbaren";
+  $("apply").disabled = !!editId && !selected.length;
+  $("apply").textContent = !editId
+    ? "Hinzufügen"
+    : selected.length > 1
+      ? "Speichern (" + selected.length + ")"
+      : "Speichern";
+  $("stand-error").hidden = true;
+  $("stand-help").textContent = !editId
+    ? "Neue Einheit in „" + current().name + "“."
+    : !selected.length
+      ? "Wähle mindestens einen Stand aus."
+      : "Nur geänderte Felder werden in die ausgewählten Stände übernommen.";
+}
+function showStands(unit) {
+  const list = $("stand-list");
+  list.replaceChildren();
+  list.hidden = !unit;
+  $("stand-title").textContent = unit ? "Bearbeitet wird:" : "Stand";
+  if (unit)
+    for (const stand of db.variants) {
+      const match = stand.units.find((candidate) => candidate.id === unit.id);
+      const row = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.value = stand.id;
+      check.checked = stand.id === db.current;
+      check.disabled = !match;
+      check.setAttribute("aria-label", stand.name);
+      const name = document.createElement("span");
+      name.textContent = stand.name;
+      if (match && match.name !== unit.name) {
+        const alias = document.createElement("small");
+        alias.textContent = "Hier als „" + match.name + "“";
+        name.append(alias);
+      }
+      row.append(check, name);
+      if (!match || check.checked) {
+        const status = document.createElement("small");
+        status.textContent = match ? "Aktuell" : "Fehlt";
+        if (!match) row.title = "Diese Einheit ist in diesem Stand nicht vorhanden.";
+        row.append(status);
+      }
+      list.append(row);
+    }
+  updateStands();
+}
+$("stand-list").onchange = updateStands;
+$("stand-all").onclick = () => {
+  const selectAll = !!$("stand-list").querySelector("input:enabled:not(:checked)");
+  for (const check of $("stand-list").querySelectorAll("input:enabled"))
+    check.checked = selectAll || check.value === db.current;
+  updateStands();
+};
 function updateVK() {
   const raw = $("vk").value.trim();
   const value = raw === "" ? undefined : Number(raw.replace(",", "."));
@@ -467,7 +575,6 @@ function edit(id = null, parentId = null, position = null) {
       { scope: parentId === rootId ? "Dezentral" : p?.scope || "Dezentral" },
     );
   $("editor-heading").textContent = unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
-  $("apply").textContent = unit ? "Speichern" : "Hinzufügen";
   $("type").replaceChildren(
     ...Object.keys(types)
       .filter((t) => (isRoot ? t === "Abteilung" : t !== "Abteilung"))
@@ -508,8 +615,8 @@ function edit(id = null, parentId = null, position = null) {
     : data.type === "Sachgebiet"
       ? "z. B. SG 01"
       : "Optional";
-  $("stand-info").textContent =
-    "Bearbeitet wird „" + current().name + "“. Andere Stände bleiben unverändert.";
+  showStands(unit);
+  initialFields = unit ? readUnitForm(id, data.vk) : null;
   $("editor").showModal();
   $("editor").querySelector(".fields").scrollTop = 0;
   $("name").focus();
@@ -525,6 +632,7 @@ $("type").onchange = () => {
   $("name").placeholder = $("type").value === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
 };
 $("parent").onchange = () => {
+  $("stand-error").hidden = true;
   const parent = get($("parent").value);
   if (!editId && parent && parent.id !== rootId) {
     $("scope").value = parent.scope;
@@ -535,16 +643,7 @@ $("parent").onchange = () => {
   updateStaffChoice();
 };
 $("name").oninput = () => $("name").setCustomValidity("");
-$("unit-form").onsubmit = (e) => {
-  e.preventDefault();
-  if (!$("name").value.trim()) {
-    $("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
-    $("name").reportValidity();
-    return;
-  }
-  const vk = updateVK();
-  if (!$("vk").reportValidity()) return;
-  const id = editId || uid();
+function readUnitForm(id, vk) {
   const u = { id, parent: id === rootId ? null : $("parent").value || null };
   if (vk !== undefined) u.vk = vk;
   if (!editId && !u.parent && newPosition) u.position = newPosition;
@@ -558,25 +657,76 @@ $("unit-form").onsubmit = (e) => {
   if (u.type === "Stabsstelle") u.staffLayout = $("staff-layout").value;
   const color = $("unit-form").elements.color.value;
   if (color) u.color = color;
+  return u;
+}
+function standError(text) {
+  $("stand-error").textContent = text;
+  $("stand-error").hidden = false;
+  $("stand-error").scrollIntoView({ block: "nearest" });
+}
+$("unit-form").onsubmit = (e) => {
+  e.preventDefault();
+  if (!$("name").value.trim()) {
+    $("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
+    $("name").reportValidity();
+    return;
+  }
+  const vk = updateVK();
+  if (!$("vk").reportValidity()) return;
+  const id = editId || uid();
+  const u = readUnitForm(id, vk);
+  const targets = editId ? selectedStands() : [current()];
+  if (!targets.length) return;
+  // Compare normalized form values so untouched fields stay specific to each variant.
+  const changed = editId
+    ? [...new Set([...Object.keys(initialFields), ...Object.keys(u)])].filter(
+        (key) => JSON.stringify(initialFields[key]) !== JSON.stringify(u[key]),
+      )
+    : [];
+  if (editId && !changed.length) {
+    $("editor").close();
+    return;
+  }
+  if (changed.includes("parent") && u.parent) {
+    for (const stand of targets) {
+      if (!stand.units.some((item) => item.id === u.parent))
+        return standError(
+          "Die neue übergeordnete Einheit fehlt in „" +
+            stand.name +
+            "“. Ändere die Zuordnung oder die Auswahl.",
+        );
+      if (descendants(id, stand.units).has(u.parent))
+        return standError(
+          "Diese Zuordnung erzeugt in „" +
+            stand.name +
+            "“ einen Kreis. Ändere die Zuordnung oder die Auswahl.",
+        );
+    }
+  }
   $("editor").close();
   change(
     () => {
-      if (editId) {
-        const existing = get(id);
-        if (u.vk === undefined) delete existing.vk;
-        if (!u.people) delete existing.people;
-        if (!u.staffLayout) delete existing.staffLayout;
-        if (!color) delete existing.color;
-        if (u.parent !== existing.parent) delete existing.position;
-        Object.assign(existing, u);
-      } else units().push(u);
+      if (!editId) return units().push(u);
+      for (const stand of targets) {
+        const existing = stand.units.find((item) => item.id === id);
+        if (changed.includes("parent") && existing.parent !== u.parent) delete existing.position;
+        for (const key of changed) {
+          if (u[key] === undefined) delete existing[key];
+          else existing[key] = clone(u[key]);
+        }
+        if (existing.type !== "Stabsstelle") delete existing.staffLayout;
+      }
     },
-    u.id !== rootId && !u.parent
-      ? "Freie Einheit · Zum Andocken auf eine andere Einheit ziehen"
-      : editId
-        ? "Änderungen gespeichert"
-        : "Einheit hinzugefügt",
-    id,
+    targets.length > 1
+      ? "Änderungen in " + targets.length + " Ständen gespeichert"
+      : targets[0] !== current()
+        ? "Änderungen in „" + targets[0].name + "“ gespeichert"
+        : u.id !== rootId && !u.parent
+          ? "Freie Einheit · Zum Andocken auf eine andere Einheit ziehen"
+          : editId
+            ? "Änderungen gespeichert"
+            : "Einheit hinzugefügt",
+    targets.includes(current()) ? id : undefined,
   );
 };
 function popup(
@@ -584,6 +734,7 @@ function popup(
   action,
 ) {
   $("pop-heading").textContent = title;
+  $("open-chat-label").hidden = true;
   $("pop-text").hidden = !text;
   $("pop-text").textContent = text;
   $("pop-name-label").hidden = $("pop-name").disabled = name === null;
@@ -626,11 +777,11 @@ function removeUnit(id) {
       ") bleiben erhalten und wechseln zu „" +
       label(get(u.parent)) +
       "“."
-    : "Diese Änderung gilt nur für „" + current().name + "“.";
+    : "";
   popup(
     {
       title: "Einheit entfernen?",
-      text: "„" + u.name + "“ wird entfernt. " + detail,
+      text: "„" + u.name + "“ wird nur aus „" + current().name + "“ entfernt. " + detail,
       ok: "Entfernen",
       remove: true,
     },
@@ -678,6 +829,15 @@ chart.addEventListener("keydown", (e) => {
   }
 });
 let clipboard = null;
+function chooseCopy(id, x, y) {
+  const branch = copyBranch(id, units());
+  function copy(whole) {
+    clipboard = whole ? branch : [branch[0]];
+    notify((whole ? "Zweig" : "Einheit") + " kopiert · Zum Einfügen das Ringmenü öffnen");
+  }
+  if (branch.length === 1) copy(false);
+  else showCopyRing(x, y, branch.length, copy);
+}
 function pasteBranch(branch, parent = null, position = null, stand = db.current) {
   const target = db.variants.find((v) => v.id === stand);
   const copies = duplicate(branch, target, parent, position),
@@ -691,7 +851,7 @@ function pasteBranch(branch, parent = null, position = null, stand = db.current)
         autoFit = true;
       }
     },
-    "Zweig in „" + target.name + "“ kopiert",
+    (copies.length === 1 ? "Einheit" : "Zweig") + " in „" + target.name + "“ kopiert",
     first.id,
   );
 }
@@ -738,15 +898,7 @@ function openRing(id, x, y) {
         ["edit", "Bearbeiten", () => edit(id)],
         ["palette", "Kartenfarbe", () => chooseCardColor(u, x, y)],
         add,
-        [
-          "copy",
-          "Kopieren",
-          id !== rootId &&
-            (() => {
-              clipboard = copyBranch(id, units());
-              notify("Zweig kopiert · Zum Einfügen das Ringmenü öffnen");
-            }),
-        ],
+        ["copy", "Kopieren", id !== rootId && (() => chooseCopy(id, x, y))],
         paste,
         ["bin", "Löschen", id !== rootId && (() => removeUnit(id))],
         ["unlink", "Lösen", u.parent && (() => moveBranch(id, null))],
@@ -1358,8 +1510,8 @@ document.addEventListener("keydown", (e) => {
   const id = e.target.closest("[data-node]")?.dataset.node;
   if (mode === "chart" && k === "c" && id && id !== rootId) {
     e.preventDefault();
-    clipboard = copyBranch(id, units());
-    notify("Zweig kopiert");
+    const box = e.target.closest("[data-node]").getBoundingClientRect();
+    chooseCopy(id, box.left + box.width / 2, box.top + box.height / 2);
   }
   if (mode === "chart" && k === "v" && clipboard) {
     e.preventDefault();
@@ -1383,16 +1535,86 @@ function download(blob, name) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-$("save").onclick = async () => {
+const projectLimit = 15_000_000;
+async function saveProject(selected) {
+  const project = { ...db };
+  if (selected?.size) project.chatHistory = agent.archive.exportSelected(selected);
+  const json = JSON.stringify(project, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  if (blob.size > projectLimit) {
+    const message = selected?.size
+      ? "Die Datei wäre größer als 15 MB. Wähle weniger Gespräche aus."
+      : "Das Projekt überschreitet die maximale Dateigröße von 15 MB.";
+    if ($("save-options").open) $("save-description").textContent = message;
+    else notify(message);
+    return;
+  }
+  $("save-options").close();
   if (desktop) {
-    const saved = await desktop.save(JSON.stringify(db));
+    const saved = await desktop.save(json);
     if (saved !== null) notify(saved ? "Projekt gespeichert" : "Speichern fehlgeschlagen");
     return;
   }
-  download(
-    new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }),
-    "OrgadO - " + get(rootId).name + ".json",
-  );
+  download(blob, "OrgadO - " + get(rootId).name + (selected?.size ? " mit KI-Verlauf" : "") + ".json");
+}
+function selectedChats() {
+  return new Set(Array.from($("save-conversations").querySelectorAll("input:checked"), (c) => c.value));
+}
+function updateSaveOptions() {
+  const include = $("save-with-chats").checked;
+  const count = selectedChats().size;
+  $("save-conversations").hidden = !include;
+  $("save-confirm").disabled = include && !count;
+  $("save-description").textContent = !include
+    ? "Alle Stände werden ohne KI-Verlauf gespeichert."
+    : !count
+      ? "Wähle mindestens ein Gespräch aus."
+      : "Alle Stände und " + count + (count === 1 ? " Gespräch" : " Gespräche") + " werden gespeichert.";
+}
+$("save-form").onchange = updateSaveOptions;
+$("save-form").onsubmit = (e) => {
+  e.preventDefault();
+  const include = $("save-with-chats").checked;
+  const selected = selectedChats();
+  if (include && !selected.size) return;
+  saveProject(include ? selected : null).catch(() => {
+    $("save-description").textContent =
+      "Der ausgewählte Verlauf kann nicht gespeichert werden. Prüfe die Auswahl.";
+  });
+};
+$("save").onclick = () => {
+  const choices = agent.archive.choices();
+  if (!choices.length) return saveProject();
+  $("save-summary").textContent =
+    get(rootId).name + " · " + db.variants.length + (db.variants.length === 1 ? " Stand" : " Stände");
+  $("save-with-chats").checked = false;
+  $("save-chat-list").replaceChildren();
+  $("save-other-list").replaceChildren();
+  for (const chat of choices) {
+    const row = document.createElement("label");
+    row.className = "save-check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = chat.linked;
+    input.value = chat.id;
+    const title = document.createElement("span");
+    title.textContent = chat.title;
+    const info = document.createElement("small");
+    info.textContent =
+      (chat.active ? "Aktuell · " : "") +
+      chat.stand +
+      " · " +
+      new Date(chat.time).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
+    title.append(info);
+    row.append(input, title);
+    $(chat.linked ? "save-chat-list" : "save-other-list").append(row);
+  }
+  $("save-other").hidden = !$("save-other-list").childElementCount;
+  $("save-other").open = !$("save-chat-list").childElementCount;
+  updateSaveOptions();
+  $("save-options").showModal();
+  $("save-options").querySelector(".fields").scrollTop = 0;
+  $("save-with-chats").focus();
 };
 $("export").onclick = () => {
   const svg = chart.cloneNode(true);
@@ -1442,9 +1664,9 @@ $("print").onclick = () => {
   closeMenus();
   window.print();
 };
-function replaceProject(project) {
+function replaceProject(project, history = null) {
   clipboard = null;
-  refreshAgent(true);
+  const previous = agent.archive.bookmark();
   $("popup").close();
   autoFit = true;
   mode = "chart";
@@ -1455,10 +1677,11 @@ function replaceProject(project) {
     () => {
       db = project;
     },
-    "Projekt geöffnet",
+    history ? "Projekt mit KI-Verlauf geöffnet" : "Projekt geöffnet",
     undefined,
-    true,
+    previous,
   );
+  agent.openProject(history);
 }
 const replaceInfo =
   "Das aktuelle Projekt wird ersetzt. Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
@@ -1485,16 +1708,40 @@ $("upload").onchange = async () => {
   const file = $("upload").files[0];
   if (!file) return;
   try {
-    if (file.size > 15000000) throw Error();
-    const project = validate(JSON.parse(await file.text()));
+    if (file.size > projectLimit) throw Error();
+    const { chatHistory, ...project } = validate(JSON.parse(await file.text()));
+    let history = null;
+    let warning = "";
+    if (chatHistory !== undefined) {
+      try {
+        history = projectHistory(chatHistory);
+      } catch {
+        warning = "Der enthaltene KI-Verlauf ist nicht lesbar. Du kannst das Projekt ohne Verlauf öffnen. ";
+      }
+    }
     popup(
       {
         title: "Projekt öffnen?",
-        text: "„" + file.name + "“ mit " + project.variants.length + " Ständen öffnen? " + replaceInfo,
+        text:
+          "„" +
+          file.name +
+          "“ mit " +
+          project.variants.length +
+          (project.variants.length === 1 ? " Stand" : " Ständen") +
+          " öffnen? " +
+          warning +
+          replaceInfo,
         ok: "Öffnen",
       },
-      () => replaceProject(project),
+      () => replaceProject(project, history && $("open-with-chats").checked ? history : null),
     );
+    if (history) {
+      const count = history.threads.length;
+      $("open-chat-label").hidden = false;
+      $("open-with-chats").checked = true;
+      $("open-chat-count").textContent =
+        "KI-Verlauf lokal übernehmen (" + count + (count === 1 ? " Gespräch)" : " Gespräche)");
+    }
   } catch {
     notify("Die Datei ist kein lesbares OrgadO-Projekt. Der aktuelle Stand bleibt erhalten.");
   }
@@ -1502,4 +1749,5 @@ $("upload").onchange = async () => {
 if (desktop) $("save-state").textContent = "Automatische Sicherung auf diesem PC";
 if (!restored) $("save-state").textContent = "Als Datei speichern";
 render();
+if (desktop?.update) enableUpdates(desktop, agent, notify);
 if (!desktop && location.protocol !== "file:") enableInstallation();

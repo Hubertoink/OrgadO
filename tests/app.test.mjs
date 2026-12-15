@@ -239,6 +239,182 @@ test("KI-Chat mit simuliertem Anbieter, Kontextfreigabe und Trennung", async (t)
   assert.ok(await l("#agent-send").isDisabled());
 });
 
+async function saveCopy(page) {
+  const ready = page.waitForEvent("download");
+  await page.locator("#save-confirm").click();
+  const download = await ready;
+  return JSON.parse(await readFile(await download.path(), "utf8"));
+}
+async function openCopy(page, file) {
+  await page.locator("#upload").setInputFiles({
+    name: "Projekt.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await page.locator("#popup").waitFor();
+}
+
+test("Projektdatei mit ausgewähltem Verlauf auf einem zweiten Gerät öffnen und fortsetzen", async (t) => {
+  const calls = [];
+  const instance = appServer(async (url, opts) => {
+    if (url.includes("/models/")) return Response.json({ id: "gpt-6.2-sol" });
+    const request = JSON.parse(opts.body);
+    calls.push(request);
+    return Response.json({
+      output: [
+        {
+          type: "message",
+          content: [
+            {
+              type: "output_text",
+              text: "**Antwort** zum Entwurf",
+              annotations: [
+                {
+                  type: "url_citation",
+                  url: "https://example.org/beleg",
+                  title: "Beleg",
+                  start_index: 0,
+                  end_index: 0,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+  instance.listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  t.after(() => instance.close());
+  const url = "http://127.0.0.1:" + instance.address().port + "/";
+  const { page, l } = await setup(t, {}, url);
+  const login = async (q) => {
+    await q("#agent-setup").click();
+    await q("#agent-key").fill("sk-test-fixture");
+    await q("#agent-connect").click();
+    await q("#agent-input").waitFor();
+  };
+  await l("#assistant").click();
+  await login(l);
+  await l("#agent-input").fill("Vertraulicher erster Chat");
+  await l("#agent-send").click();
+  await l(".answer").waitFor();
+  await l("#agent-clear").click();
+  await l("#agent-input").fill("Wie ist dieser Entwurf?");
+  await l("#agent-files").setInputFiles("public/icon-192.png");
+  await l("#agent-attachments img").waitFor();
+  await l("#agent-send").click();
+  await l(".answer").waitFor();
+  await l("#agent-close").click();
+  await page.keyboard.press("Control+s");
+  assert.ok(!(await l("#save-with-chats").isChecked()));
+  const plain = await saveCopy(page);
+  assert.deepEqual(plain, example());
+  await l("#files").click();
+  await l("#save").click();
+  await l("#save-with-chats").check();
+  assert.equal(await l("#save-chat-list input:checked").count(), 2);
+  await l("#save-chat-list label").filter({ hasText: "Vertraulicher" }).locator("input").uncheck();
+  const file = await saveCopy(page);
+  assert.equal(file.chatHistory.threads.length, 1);
+  assert.equal(file.chatHistory.active, file.chatHistory.threads[0].id);
+  assert.doesNotMatch(
+    JSON.stringify(file),
+    /Vertraulicher|sk-test-fixture|base64|data:image|icon-192|session|preferences/,
+  );
+  const other = await setup(t, {}, url);
+  await openCopy(other.page, file);
+  await other.l("#open-with-chats").uncheck();
+  await other.l("#pop-ok").click();
+  await other.l("#assistant").click();
+  assert.equal(await other.l(".answer").count(), 0);
+  await other.l("#agent-check").click();
+  await other.l("#agent-close").click();
+  for (let i = 0; i < 2; i++) {
+    await openCopy(other.page, file);
+    assert.ok(await other.l("#open-with-chats").isChecked());
+    await other.l("#pop-ok").click();
+    assert.deepEqual(await other.state(), plain);
+  }
+  await other.page.reload();
+  await other.l("#assistant").click();
+  await other.l(".answer strong").filter({ hasText: "Antwort" }).waitFor();
+  assert.equal(await other.l(".report a").getAttribute("href"), "https://example.org/beleg");
+  await other.l("#agent-history").click();
+  assert.equal(await other.l("#chat-list strong").count(), 2);
+  await other.l("#agent-history").click();
+  assert.equal(calls.length, 2);
+  await login(other.l);
+  await other.l("#agent-input").fill("Und die Alternative?");
+  await other.l("#agent-send").click();
+  await other.l(".answer").nth(1).waitFor();
+  assert.equal(calls[2].input[1].content, "Wie ist dieser Entwurf?");
+  assert.match(calls[2].input[2].content, /Antwort/);
+  assert.doesNotMatch(JSON.stringify(calls[2]), /Vertraulicher|base64|data:image/);
+  await other.l("#agent-close").click();
+  await openCopy(other.page, file);
+  await other.l("#pop-ok").click();
+  await other.l("#assistant").click();
+  assert.equal(await other.l(".answer").count(), 1);
+  await other.l("#agent-history").click();
+  assert.equal(await other.l("#chat-list strong").count(), 3);
+  await other.l("#agent-close").click();
+  await other.page.keyboard.press("Control+z");
+  await other.l("#assistant").click();
+  assert.equal(await other.l(".answer").count(), 2);
+  await other.l("#agent-close").click();
+  await other.page.keyboard.press("Control+y");
+  await other.page.keyboard.press("Control+s");
+  assert.ok(!(await other.l("#save-with-chats").isChecked()));
+  await other.l("#save-with-chats").check();
+  assert.equal(await other.l("#save-chat-list input:checked").count(), 1);
+  assert.equal(await other.l("#save-other-list input:checked").count(), 0);
+  await other.l("#save-with-chats").uncheck();
+  assert.deepEqual(await saveCopy(other.page), plain);
+});
+
+test("Projektwechsel trennt die Vorauswahl und ein beschädigter Verlauf blockiert das Projekt nicht", async (t) => {
+  const { page, l, state } = await setup(t);
+  const check = async () => {
+    await l("#assistant").click();
+    await l("#agent-check").click();
+    await l("#agent-close").click();
+  };
+  await check();
+  await l("#files").click();
+  await l("#new").click();
+  await l("#pop-name").fill("Neues Projekt");
+  await l("#pop-ok").click();
+  await check();
+  await page.keyboard.press("Control+s");
+  await l("#save-with-chats").check();
+  assert.equal(await l("#save-chat-list input:checked").count(), 1);
+  assert.equal(await l("#save-other-list input:checked").count(), 0);
+  await l("#save-chat-list input").uncheck();
+  assert.ok(await l("#save-confirm").isDisabled());
+  await l("#save-chat-list input").check();
+  const file = await saveCopy(page);
+  assert.doesNotMatch(JSON.stringify(file), /Jugendförderung/);
+  const damaged = { ...example(), chatHistory: file.chatHistory };
+  damaged.chatHistory.threads[0].turns = [
+    {
+      stand: "Ist-Stand",
+      prompt: "X",
+      result: {
+        text: "X",
+        citations: [{ title: "Unzulässig", url: "javascript:alert(1)", start: 0, end: 0 }],
+      },
+    },
+  ];
+  await openCopy(page, damaged);
+  assert.match(await l("#pop-text").textContent(), /nicht lesbar/);
+  assert.ok(await l("#open-chat-label").isHidden());
+  await l("#pop-ok").click();
+  assert.deepEqual(await state(), example());
+  await l("#assistant").click();
+  assert.equal(await l("#agent-log article").count(), 0);
+});
+
 test("Chat, Verlauf und Schrift lassen sich vergrößern und behalten die Ansicht", async (t) => {
   const { page, l, center } = await setup(t);
   const width = async () => (await l("#agent").boundingBox()).width;
@@ -443,6 +619,122 @@ test("Freie Einheit platzieren, laden, andocken und lösen", async (t) => {
   assert.match(svg, /Jugendförderung/);
 });
 
+test("Einzeln kopieren lässt die Kinder zurück, Blätter brauchen keine weitere Auswahl", async (t) => {
+  const { page, l, card, action, state } = await setup(t);
+  const copy = async (id) => {
+    await card(id).click({ button: "right" });
+    await action("Kopieren").click();
+  };
+  await copy("sg1");
+  assert.match(await l("#choices").textContent(), /3 Einheiten insgesamt/);
+  await action("Nur diese Einheit").click();
+  await card("sg8").click({ button: "right" });
+  await action("Einfügen").click();
+  const before = example().variants[0].units;
+  const units = validate(await state()).variants[0].units;
+  assert.deepEqual(units.slice(0, -1), before);
+  assert.equal(units.at(-1).name, "Nord (Kopie)");
+  assert.equal(units.at(-1).parent, "sg8");
+  await copy("haus0");
+  assert.ok(await l("#ring").isHidden());
+  await l('[data-node="sg1"]').focus();
+  await page.keyboard.press("Control+c");
+  await action("Ganzer Zweig").waitFor();
+  await page.keyboard.press("Escape");
+  await card("sg3").click({ button: "right" });
+  await action("Einfügen").click();
+  const latest = validate(await state()).variants[0].units;
+  assert.equal(latest.length, before.length + 2);
+  assert.equal(latest.at(-1).name, "Jugendhaus Nord (Kopie)");
+});
+
+test("Bearbeitete Felder gelten nur in gewählten Ständen mit derselben Einheit", async (t) => {
+  const { page, l, card, state } = await setup(t);
+  const box = (stand) => l('#stand-list input[value="' + stand + '"]');
+  await card("sg2").click();
+  assert.ok(await box("ist").isChecked());
+  assert.ok(!(await box("v1").isChecked()));
+  assert.ok(await box("v2").isDisabled());
+  await l("#stand-all").click();
+  assert.ok(!(await box("v2").isChecked()));
+  await l("#vk").fill("0,8");
+  await l("#person-add").click();
+  await l(".person-name").fill("Testleitung");
+  await l("#apply").click();
+  let project = validate(await state());
+  for (const stand of project.variants.slice(0, 2)) {
+    const sg = stand.units.find((u) => u.id === "sg2");
+    assert.equal(sg.vk, 0.8);
+    assert.equal(sg.people[0].name, "Testleitung");
+  }
+  assert.deepEqual(project.variants[2], example().variants[2]);
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await state(), example());
+  await page.keyboard.press("Control+y");
+  assert.deepEqual(await state(), project);
+  await l('[data-stand="v1"]').click();
+  await card("sg2").click();
+  assert.ok(await box("v1").isChecked());
+  assert.ok(!(await box("ist").isChecked()));
+  await l("#vk").fill("");
+  await l(".person-row button").click();
+  await box("ist").check();
+  await l("#apply").click();
+  project = validate(await state());
+  for (const stand of project.variants.slice(0, 2)) {
+    const sg = stand.units.find((u) => u.id === "sg2");
+    assert.equal(sg.vk, undefined);
+    assert.equal(sg.people, undefined);
+  }
+});
+
+test("Gemeinsames Bearbeiten behält abweichende Namen und Zuordnungen, Konflikte speichern nichts", async (t) => {
+  const { l, card, state } = await setup(t);
+  await card("sg1").click();
+  assert.match(await l("#stand-list").textContent(), /Nord & Nordost/);
+  await l("#tasks").fill("Neue Aufgabe");
+  await l("#stand-all").click();
+  await l("#apply").click();
+  const first = validate(await state());
+  assert.equal(first.variants[2].units.find((u) => u.id === "sg1").name, "Nord & Nordost");
+  assert.ok(first.variants.every((s) => s.units.find((u) => u.id === "sg1").tasks === "Neue Aufgabe"));
+  await card("haus1").click();
+  await l("#name").fill("Geänderter Name");
+  await l("#stand-all").click();
+  await l("#parent").selectOption("sg9");
+  await l("#apply").click();
+  await l("#stand-error").filter({ hasText: "Variante 1" }).waitFor();
+  assert.deepEqual(await state(), first);
+  await l("#parent").selectOption("sg2");
+  await l("#apply").click();
+  const second = validate(await state());
+  const house = second.variants[2].units.find((u) => u.id === "haus1");
+  assert.equal(house.name, "Geänderter Name");
+  assert.equal(house.parent, "sg1");
+  await card("sg1").click();
+  await l("#parent").selectOption("haus1");
+  await l("#stand-all").click();
+  await l("#apply").click();
+  await l("#stand-error").filter({ hasText: "Kreis" }).waitFor();
+  assert.deepEqual(await state(), second);
+});
+
+test("Sachgebiete nach Ausrichtung untereinander zählen, auch bei schmaler Ansicht", async (t) => {
+  const { page, l, card } = await setup(t);
+  await card("sg1").click();
+  await l("#scope").selectOption("Gemischt");
+  await l("#apply").click();
+  assert.equal(await l("#sub strong").textContent(), "9 Sachgebiete");
+  assert.deepEqual(await l("#sub li").allTextContents(), ["6 dezentral", "2 zentral", "1 gemischt"]);
+  await page.setViewportSize({ width: 375, height: 730 });
+  const rows = await l("#sub li").evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().top),
+  );
+  assert.ok(rows[0] > 0 && rows[0] < rows[1] && rows[1] < rows[2]);
+  await l('[data-stand="v2"]').click();
+  assert.equal(await l("#sub strong").textContent(), "8 Sachgebiete");
+});
+
 test("Zweige zwischen Varianten kopieren und ohne Zyklen neu zuordnen", async (t) => {
   const { page, l, card, state, drag, action } = await setup(t);
   await drag("sg1", card("haus0"));
@@ -457,6 +749,7 @@ test("Zweige zwischen Varianten kopieren und ohne Zyklen neu zuordnen", async (t
   assert.deepEqual(db.variants[0], example().variants[0]);
   await card(copy[0].id).click({ button: "right" });
   await action("Kopieren").click();
+  await action("Ganzer Zweig").click();
   await l('[data-stand="v2"]').click();
   await card("sg3").click({ button: "right" });
   await action("Einfügen").click();
@@ -551,9 +844,20 @@ test("Touch trennt langes Drücken, Antippen und Ziehen", async (t) => {
   await l("#ring").waitFor();
   await touch("touchEnd");
   await action("Kopieren").tap();
+  await action("Nur diese Einheit").tap();
+  // Free space beside the title, clear of the floating variant tabs.
+  const dropX = page.viewportSize().width - 32;
+  const dropY = (await l(".intro").boundingBox()).y + 45;
+  assert.ok(
+    await page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x, y).id === "stage" || document.elementFromPoint(x, y).id === "chart",
+      [dropX, dropY],
+    ),
+  );
   await touch("touchStart", x, y);
   await touch("touchMove", x, y - 30);
-  await touch("touchMove", x, y - 200);
+  await touch("touchMove", dropX, dropY);
   await touch("touchEnd");
   assert.equal((await state()).variants[0].units.find((u) => u.id === "sg5").parent, null);
   await card("sg5").tap();
@@ -601,6 +905,100 @@ test("Offline-Neustart mit lokalem Projekt", async (t) => {
   assert.ok(offline.fromServiceWorker());
   await l('[data-stand="v2"][aria-pressed=true]').waitFor();
   assert.ok(offline.ok());
+});
+
+test("Freie Fläche neben dem Titel zeigt die Stabsstelle und lässt sie anklicken", async (t) => {
+  const { page, l, card, center } = await setup(t, { viewport: { width: 1434, height: 724 } });
+  const db = example();
+  const stand = db.variants[0];
+  stand.units.push({
+    ...stand.units[1],
+    id: "koord",
+    code: "",
+    name: "Koordination",
+    type: "Stabsstelle",
+    staffLayout: "side",
+  });
+  db.variants[1].name = "Variante 1 – Sechs lokale Verantwortungsbereiche";
+  db.variants[2].name = "Variante 2 – Regionale Zuständigkeit und stadtweite Steuerung";
+  await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [storageKey, db]);
+  await page.reload();
+  const top = await l(".top").boundingBox();
+  const canvas = await l("#canvas").boundingBox();
+  const head = await l(".head").boundingBox();
+  assert.equal(canvas.y, top.y + top.height);
+  const [x, y] = await center(card("koord"));
+  const desired = head.y + head.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(x, desired, { steps: 6 });
+  await page.mouse.up({ button: "middle" });
+  const moved = await card("koord").boundingBox();
+  assert.ok(moved.y >= head.y && moved.y + moved.height <= head.y + head.height);
+  assert.ok(Math.abs(moved.y + moved.height / 2 - desired) < 1.1);
+  await card("koord").click();
+  assert.equal(await l("#name").inputValue(), "Koordination");
+  await page.keyboard.press("Escape");
+  await l("#fit").click();
+  await l('[data-stand="v1"]').click();
+  await l("#show-compare").click();
+  assert.ok(
+    (await l("#compare").boundingBox()).y >=
+      (await l(".head").boundingBox()).y + (await l(".head").boundingBox()).height,
+  );
+  await l("#show-chart").click();
+  assert.equal((await l("#canvas").boundingBox()).y, canvas.y);
+});
+
+test("Einpassen hält Karten auch bei langen Varianten und schmalem Fenster frei", async (t) => {
+  const { page, l } = await setup(t);
+  const db = example();
+  db.variants[1].name = "Variante 1 – Sechs lokale Verantwortungsbereiche";
+  db.variants[2].name = "Variante 2 – Regionale Zuständigkeit und stadtweite Steuerung";
+  await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [storageKey, db]);
+  for (const [width, height] of [
+    [1024, 600],
+    [775, 580],
+    [390, 740],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await l("#fit").click();
+    const covered = await page.evaluate(() => {
+      const blocks = [...document.querySelectorAll(".intro > *, .segments")].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      const canvas = document.getElementById("canvas").getBoundingClientRect();
+      return [...document.querySelectorAll("#chart .card")]
+        .filter((el) => {
+          const c = el.getBoundingClientRect();
+          return (
+            c.top < canvas.top ||
+            c.bottom > canvas.bottom ||
+            c.left < canvas.left ||
+            c.right > canvas.right ||
+            blocks.some((b) => c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top)
+          );
+        })
+        .map((el) => el.parentElement.dataset.node);
+    });
+    assert.deepEqual(covered, [], String(width));
+  }
+});
+
+test("Druckansicht behält nach dem Verschieben keine Ränder der Zeichenfläche", async (t) => {
+  const { page, l, card, center } = await setup(t);
+  const [x, y] = await center(card("sg4"));
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(x + 70, y - 100);
+  await page.mouse.up({ button: "middle" });
+  await l("#stage.pannable").waitFor();
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await l(".head").evaluate((el) => getComputedStyle(el).position), "static");
+  assert.equal(await l("#stage").evaluate((el) => getComputedStyle(el).padding), "0px");
+  assert.ok(await l(".switcher").isHidden());
 });
 
 test("Mittlere Maustaste verschiebt auch über Karten und Plus nur die Ansicht", async (t) => {
@@ -946,6 +1344,17 @@ test("Beratungsauftrag liefert getrennte Würdigung und Entwurf mit Leseansicht,
   assert.equal(await l(".answer").last().locator("script,img,a").count(), 0);
   assert.equal(await l(".answer").last().locator(".report h3").textContent(), "Einschätzung");
   assert.match(calls[1].input[2].content, /Kritische Würdigung/);
+  await l("#agent-close").click();
+  await page.keyboard.press("Control+s");
+  await l("#save-with-chats").check();
+  const file = await saveCopy(page);
+  const other = await setup(t);
+  await openCopy(other.page, file);
+  await other.l("#pop-ok").click();
+  await other.l("#assistant").click();
+  await other.l(".proposal button").click();
+  assert.equal(validate(await other.state()).variants[3].note, proposal.analysis);
+  await l("#assistant").click();
   await l(".proposal button").click();
   const result = validate(await state());
   assert.equal(result.variants[3].note, proposal.analysis);

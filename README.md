@@ -17,7 +17,7 @@ Wie könnten aus neun Sachgebieten acht werden? Das mitgelieferte Beispiel zeigt
 
 ## Start
 
-- **Windows x64** lade den Installer **OrgadO-Setup-0.4.0-x64.exe** aus dem [GitHub-Release](https://github.com/Hubertoink/OrgadO/releases/tag/v0.4.0) herunter. Schließe eine laufende portable Version und starte den Installationsassistenten. Danach öffnest du OrgadO im Startmenü. Die App enthält die Laufzeit. Der Installer ist nicht digital signiert, deshalb kann Windows einen unbekannten Herausgeber anzeigen.
+- **Windows x64** lade die Setup-EXE aus dem [aktuellen GitHub-Release](https://github.com/Hubertoink/OrgadO/releases/latest) herunter. Schließe eine laufende Version und starte den Installationsassistenten. Danach öffnest du OrgadO im Startmenü. Die App enthält die Laufzeit. Der Installer ist nicht digital signiert, deshalb kann Windows einen unbekannten Herausgeber anzeigen.
 - **Als Web-App** startest du OrgadO im Projektverzeichnis mit `npm start` und öffnest [OrgadO im Browser](http://127.0.0.1:4178/). Dafür reicht Node.js. Die fertige App liegt bereits im Repository. Der Server lauscht nur auf diesem Rechner. Nach dem ersten vollständigen Laden kann die App auch offline starten, wenn der Browser Service Worker und lokalen Speicher zulässt.
 - **Zur Installation** wählst du in unterstützten Browsern **Projekt → OrgadO installieren** oder die Installationsfunktion des Browsers.
 - **Als Einzeldatei** kannst du [OrgadO.html](OrgadO.html) direkt per Doppelklick öffnen. Dafür brauchst du weder Node.js noch einen Server.
@@ -28,7 +28,19 @@ Rechtsklick auf **Ist-Stand** oder einen Variantenreiter öffnet das Ringmenü f
 
 **Ist-Stand → Zurücksetzen** entfernt nach Bestätigung die Inhalte des Ist-Stands bis auf den Abteilungsnamen. Die anderen Varianten bleiben erhalten. Mit **Strg+Z** kannst du das Zurücksetzen in derselben Sitzung rückgängig machen.
 
+## Updates unter Windows
+
+Ab Version 0.5.0 sucht die installierte Windows-App beim Start auf GitHub nach einer neuen stabilen Version. Dazu werden keine Projektdaten oder Chats übertragen. Ein grüner Hinweis bei **Projekt** zeigt an, dass ein Update verfügbar ist. Unter **Projekt → Nach Updates suchen** kannst du die Suche auch manuell starten und die automatische Prüfung ausschalten.
+
+1. Wähle **Projekt → Update verfügbar → Herunterladen**. Während des Downloads kannst du weiterarbeiten.
+2. Wähle **Installieren und neu starten**, wenn es gerade passt. Über **Später** kommst du zurück ins Projekt. Normales Schließen der App startet keine Installation.
+3. OrgadO prüft den Installer vor dem Start anhand der SHA-512-Prüfsumme aus dem Release. Nach dem Neustart öffnet sich der lokal gesicherte Arbeitsstand.
+
+Bei älteren Versionen musst du den neuen Installer einmal selbst ausführen. Die portable Ausgabe und die Web-App verwenden diesen Windows-Updater nicht.
+
 ## Arbeiten auf der Fläche
+
+Das Organigramm lässt sich bis direkt unter die Hauptnavigation verschieben. Zwischen Projekttitel und Variantenreitern kannst du Karten anklicken und ziehen. **Einpassen** berücksichtigt den Platz, den Titel, Sachgebietszahlen und Varianten tatsächlich belegen.
 
 | Aktion | Bedienung |
 | --- | --- |
@@ -42,12 +54,19 @@ Rechtsklick auf **Ist-Stand** oder einen Variantenreiter öffnet das Ringmenü f
 | Reihenfolge ändern | Auf derselben Ebene zum Rand einer Nachbarkarte ziehen. Die grüne Linie zeigt an, wo beim Loslassen eingefügt wird. Alle Untereinheiten bleiben zugeordnet. Mit der Tastatur eine Karte fokussieren und **Alt + Pfeiltaste** drücken. |
 | Andocken | Die Karte auf eine andere Einheit ziehen und bei grüner Markierung loslassen. Die Untereinheiten ziehen mit. |
 | Lösen | Auf freier Fläche ablegen oder im Ringmenü **Lösen** wählen. Die gestrichelte Umrandung kennzeichnet einen freien Zweig. Über **… frei** unten springst du zum nächsten freien Zweig. |
-| Kopieren | Mit **Strg** oder **⌘** ziehen. Für eine Kopie in einem anderen Stand die Karte direkt auf dessen Reiter ziehen. Bestehende Einheiten bleiben erhalten. |
+| Kopieren | Wähle im Ringmenü **Kopieren** oder drücke **Strg+C** auf der fokussierten Karte. Bei untergeordneten Einheiten wählst du **Nur diese Einheit** oder **Ganzer Zweig**. Eine einzelne Karte ohne Untereinheiten wird direkt kopiert. |
+| Zweig per Ziehen kopieren | Mit **Strg** oder **⌘** ziehen. Für eine Kopie in einem anderen Stand die Karte direkt auf dessen Reiter ziehen. Bestehende Einheiten bleiben erhalten. |
 | Ringmenü | Rechtsklick oder etwa eine halbe Sekunde lang drücken. Mit der Tastatur eine Karte fokussieren und **Umschalt+F10** drücken. **Kopieren** und **Einfügen** funktionieren auch nach einem Variantenwechsel. |
 | Ansicht | Das Mausrad gedrückt halten und ziehen, auch über einer Karte oder einem Pluszeichen. Auf freier Fläche geht das auch mit der linken Maustaste. Per Zwei-Finger-Geste, **Strg** + Mausrad oder den Zoomtasten skalieren. |
 | Abbrechen und korrigieren | **Esc** bricht das Ziehen ab oder schließt das Menü. **Strg+Z** macht die letzte Änderung rückgängig, **Strg+Y** wiederholt sie. |
 
 Die Abteilung bleibt der feste Ausgangspunkt des Organigramms. Bei Platzkonflikten verschiebt OrgadO freie Zweige so, dass sich die Karten nicht überdecken. Die Option für reduzierte Bewegung im Betriebssystem wird berücksichtigt.
+
+### Eine Einheit in mehreren Ständen bearbeiten
+
+Im Editor ist unter **Bearbeitet wird** zunächst der aktuelle Stand ausgewählt. Markiere weitere Stände einzeln oder wähle **Alle verfügbaren**. Eine ausgegraute Zeile bedeutet, dass die Einheit in diesem Stand fehlt. OrgadO erkennt sie an ihrer internen Kennung. Ein abweichender Name steht unter dem Namen der Variante.
+
+Nur geänderte Felder werden übertragen. Wenn du etwa die VK änderst, bleiben die abweichenden Namen und Zuordnungen der Varianten erhalten. Die Personenliste gilt dabei als ein Feld. Bei einer ungültigen Zuordnung zeigt OrgadO den betroffenen Stand an und wartet auf eine Korrektur. **Rückgängig** nimmt den gesamten Speichervorgang zurück. Hinzufügen und Löschen gelten nur für den aktuellen Stand.
 
 ## Stellenanteile (VK)
 
@@ -85,7 +104,7 @@ In der **Windows-App** ist **Auf diesem PC angemeldet bleiben** vorausgewählt. 
 - Auf gemeinsam genutzten Rechnern kannst du das Häkchen vor dem Verbinden entfernen. Die Sitzung endet dann beim Schließen oder nach zwei Stunden ohne Aktivität. Eine frühere Speicherung wird beim erfolgreichen Verbinden ohne Häkchen gelöscht. Falls die Verschlüsselung fehlschlägt, zeigt die App einen Hinweis und speichert keinen unverschlüsselten Schlüssel.
 - In der **Web-App** kann derselbe Tab nach einem Neuladen die laufende Sitzung über eine zufällige Sitzungskennung fortsetzen. Der Schlüssel bleibt im Arbeitsspeicher des lokalen Servers. **Trennen**, das Beenden des Servers oder zwei Stunden Inaktivität beenden die Sitzung.
 
-OrgadO merkt sich Modell, Analysetiefe, Websuche, Kontext und Personenfreigabe lokal. Beim Öffnen eines früheren Chats gelten dessen Kontext- und Analyseoptionen. Chatverlauf und Schlüssel sind kein Teil der Projektdatei. Die einzeln geöffnete HTML-Datei unterstützt den lokalen Check.
+OrgadO merkt sich Modell, Analysetiefe, Websuche, Kontext und Personenfreigabe lokal. Beim Öffnen eines früheren Chats gelten dessen Kontext- und Analyseoptionen. Den Verlauf kannst du optional mit dem Projekt speichern. Der API-Schlüssel bleibt auf dem Gerät. Die einzeln geöffnete HTML-Datei unterstützt den lokalen Check.
 
 ### Chatverlauf
 
@@ -97,7 +116,16 @@ Das Schließen des Assistenten, der Wechsel zwischen Vergleich und Organigramm, 
 
 Das Fortsetzen verwendet den aktuell geöffneten Stand mit den Einstellungen des gewählten Gesprächs. Die alten Chatnachrichten bleiben lesbar. Das Organigramm wird dabei nicht zurückgesetzt. Frühere Vorschläge lassen sich nur übernehmen, wenn der zugrunde liegende Stand übereinstimmt. Die letzte Unterhaltung wird beim Neustart wieder geöffnet. Du kannst den Verlauf ohne API-Schlüssel lesen.
 
-Die Windows-App speichert Verlauf, Quellen und Vorschläge lokal im Benutzerprofil unter `%APPDATA%\OrgadO\Chatverlauf.json`. Die Web-App nutzt dafür den lokalen Browserspeicher. Gespräche können personenbezogene Angaben enthalten. Der Verlauf wird getrennt von der Projektdatei gespeichert und nicht zwischen Geräten synchronisiert.
+Die Windows-App speichert Verlauf, Quellen und Vorschläge lokal im Benutzerprofil unter `%APPDATA%\OrgadO\Chatverlauf.json`. Die Web-App nutzt dafür den lokalen Browserspeicher. Der Verlauf wird separat gesichert. Eine automatische Synchronisierung zwischen Geräten findet nicht statt.
+
+### Projekt mit KI-Verlauf weitergeben
+
+1. Wähle **Projekt → Projekt speichern** oder drücke **Strg+S**. Wenn Gespräche vorhanden sind, kannst du **KI-Verlauf mitspeichern** aktivieren. Bei jedem Speichern ist die Option zunächst aus.
+2. Prüfe die ausgewählten Gespräche. Du kannst einzelne abwählen oder unter **Weitere lokale Gespräche** ältere Unterhaltungen ergänzen. Dort stehen auch Chats aus anderen Projekten und aus früheren Versionen ohne eindeutige Projektzuordnung.
+3. Speichere die JSON-Datei. Sie enthält alle Projektstände und die ausgewählten Gespräche mit Antworten, Quellen, lokalen Strukturchecks und Vorschlägen. **Die Texte sind im Klartext lesbar und können personenbezogene Angaben enthalten.** Zugangsschlüssel und Originalanhänge werden nicht mitgespeichert.
+4. Öffne die Datei ab OrgadO 0.4.3 über **Projekt → Datei öffnen**. Mit **KI-Verlauf lokal übernehmen** ergänzt du den Verlauf des Geräts. Du kannst das Häkchen entfernen und nur das Projekt öffnen. Bereits vorhandene Gespräche bleiben erhalten. Zum Lesen brauchst du keinen Schlüssel, zum Fortsetzen eine eingerichtete KI-Verbindung.
+
+Beim Import bleiben strengere lokale Einstellungen zu Projektkontext, Personen und Websuche erhalten. Ein früherer Vorschlag lässt sich nur bei passendem Projektstand übernehmen. Die Datei enthält eine Momentaufnahme der abgeschlossenen Nachrichten. Spätere Änderungen und Löschungen wirken sich nicht auf bereits gespeicherte Dateien aus.
 
 ### Entwurf prüfen und Alternative entwickeln
 
@@ -136,3 +164,5 @@ npm test
 Die Quellen liegen in `src/`. `npm run build` erzeugt daraus die eigenständig nutzbare `OrgadO.html`. `npm test` baut sie neu und prüft die Bedienung in Chromium. Das Manifest, die App-Symbole und der Service Worker liegen in `public/`.
 
 Unter Windows x64 startet `npm run desktop` die Electron-Version. `npm run release` baut nach den Tests den Windows-Installer in `release/desktop/`. `npm run release:portable` erstellt auf Wunsch eine portable EXE. `node tests/desktop.mjs` prüft die lokale Sicherung und den Neustart mit einem isolierten Profil. `npm run release:web` erstellt optional das frühere Web-Paket mit Node.js-Laufzeit und Lizenz. Die Chat-Tests simulieren OpenAI und benötigen keinen Schlüssel.
+
+Für Windows-Updates den Installer `OrgadO-Setup-X.Y.Z-x64.exe`, die zugehörige `.exe.blockmap` und `latest.yml` aus demselben Build gemeinsam als stabiles GitHub-Release mit Tag `vX.Y.Z` veröffentlichen. Vorher prüft `node tests/update-desktop.mjs` den Download mit den lokalen Release-Dateien. Nach der Veröffentlichung prüft `node tests/update-desktop.mjs --live` die GitHub-Quelle. Beide Tests verwenden ein temporäres Profil und fangen den Installer-Aufruf ab.

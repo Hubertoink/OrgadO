@@ -1,6 +1,6 @@
 {
   "name": "orgado",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "scripts": {
     "test": "npm run build && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",
@@ -35,6 +35,11 @@
   "build": {
     "appId": "de.hubertoink.orgado",
     "productName": "OrgadO",
+    "publish": {
+      "provider": "github",
+      "owner": "Hubertoink",
+      "repo": "OrgadO"
+    },
     "asar": true,
     "directories": {
       "output": "release/desktop"
@@ -69,5 +74,8 @@
         "en_US"
       ]
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

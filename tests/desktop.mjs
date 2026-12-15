@@ -1,10 +1,11 @@
 import { _electron as electron } from "playwright";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
 delete process.env.ELECTRON_RUN_AS_NODE;
 const profile = await mkdtemp(join(tmpdir(), "OrgadO-desktop-"));
+await writeFile(join(profile, "Updates-manuell"), "");
 const executablePath = process.argv[2] && resolve(process.argv[2]);
 const vault = join(profile, "KI-Verbindung.bin");
 for (const restart of [false, true]) {
@@ -114,6 +115,30 @@ for (const restart of [false, true]) {
       await l("input").fill("Test");
       await l("send").click();
       await l("log").getByText("Test nach Neustart").waitFor();
+      await l("close").click();
+      const withHistory = join(profile, "Mit-Verlauf.json");
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, withHistory);
+      await page.keyboard.press("Control+s");
+      await page.locator("#save-with-chats").check();
+      await page.locator("#save-confirm").click();
+      await page.locator("#notice").filter({ hasText: "Projekt gespeichert" }).waitFor();
+      const file = await readFile(withHistory, "utf8");
+      assert.doesNotMatch(file, /sk-orgado-fixture|session|preferences/);
+      const thread = JSON.parse(file).chatHistory.threads[0];
+      assert.match(thread.turns[0].local, /Jugendförderung/);
+      assert.equal(thread.turns[1].result.text, "Test nach Neustart");
+      await page.locator("#upload").setInputFiles(withHistory);
+      await page.locator("#pop-ok").click();
+      await page.locator("#assistant").click();
+      await l("log").getByText("Test nach Neustart").waitFor();
+      assert.equal(
+        JSON.parse(await readFile(join(profile, "Arbeitsstand.json"), "utf8")).chatHistory,
+        undefined,
+      );
+      assert.equal(JSON.parse(await readFile(join(profile, "Chatverlauf.json"), "utf8")).threads.length, 1);
+      console.log("Projektdatei mit lokalem Check und KI-Gespräch gespeichert und geöffnet");
       await l("settings").click();
       await l("disconnect").click();
       await l("feedback").filter({ hasText: "gelöscht" }).waitFor();

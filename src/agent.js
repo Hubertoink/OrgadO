@@ -215,7 +215,7 @@ export function initAgent(current, variants, createVariant) {
     else pane.close();
     $("assistant").setAttribute("aria-expanded", open);
     if (open) {
-      refresh();
+      update();
       if (session && config.hidden) input.focus();
       else $("agent-settings").focus();
     } else {
@@ -316,10 +316,6 @@ export function initAgent(current, variants, createVariant) {
     $("agent-welcome").hidden = false;
     input.value = "";
     update();
-  }
-  function refresh(reset = false) {
-    if (reset) clear();
-    else update();
   }
   function remember(turn) {
     const { result } = turn;
@@ -654,5 +650,11 @@ export function initAgent(current, variants, createVariant) {
       update();
     });
   }
-  return refresh;
+  return {
+    refresh: update,
+    hasPendingInput: () =>
+      !!(controller || input.value.trim() || attachments.busy || attachments.names().length),
+    archive,
+    openProject: (history) => archive.openProject(history, chatSettings()),
+  };
 }

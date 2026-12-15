@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain, shell, safeStorage } = require("electron");
 const { connectionStore } = require("./connection.cjs");
+const { updateService } = require("./updates.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const { once } = require("node:events");
@@ -37,6 +38,13 @@ async function start() {
   const trusted = (event) =>
     event.senderFrame === win.webContents.mainFrame && event.senderFrame.url === address;
   const connection = connectionStore(app.getPath("userData"), safeStorage, server.agent);
+  const updates =
+    app.isPackaged && process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_FILE
+      ? updateService(require("electron-updater").autoUpdater, app.getPath("userData"), (state) => {
+          if (!win.isDestroyed()) win.webContents.send("update:state", state);
+        })
+      : null;
+  ipcMain.handle("update:action", (event, action) => (updates && trusted(event) ? updates(action) : null));
   ipcMain.handle("ai:connection", (event, action, id) =>
     trusted(event) ? connection(action, id) : { ok: false },
   );
@@ -81,7 +89,7 @@ async function start() {
       const name = db.variants[0].units.find((u) => u.id === "root").name.replace(/[<>:"/\\|?*]/g, "-");
       const result = await dialog.showSaveDialog(win, {
         title: "Projekt speichern",
-        defaultPath: "OrgadO - " + name + ".json",
+        defaultPath: "OrgadO - " + name + (db.chatHistory ? " mit KI-Verlauf" : "") + ".json",
         filters: [{ name: "OrgadO-Projekt", extensions: ["json"] }],
       });
       if (result.canceled) return null;

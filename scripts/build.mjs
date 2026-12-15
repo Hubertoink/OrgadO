@@ -15,7 +15,7 @@ const {
   write: false,
 });
 const html = template
-  .replace("{{version}}", version)
+  .replaceAll("{{version}}", version)
   .replace("/* application */", () => js.text)
   .replace("/* styles */", () => css.text);
 await writeFile("OrgadO.html", html.replaceAll("\r\n", "\n"));

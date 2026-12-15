@@ -1,6 +1,7 @@
 import { rootId, vkTotals } from "./model.js";
 import { freeSlot, nodeSVG } from "./cards.js";
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+export const minimumZoom = (width) => (width < 540 ? 0.82 : width < 960 ? 0.54 : 0.64);
 const measure = document.createElement("canvas").getContext("2d");
 const font = 'Inter, "Segoe UI", Arial, sans-serif';
 function wrap(text, width, size, weight) {
@@ -243,7 +244,7 @@ export function layoutChart({ units, width, height, fullRows, autoFit, zoom, sho
     h: main.h + (short ? 44 : 68),
   };
   const maxFit = Math.min((width - 1) / mainBounds.w, (height - 1) / mainBounds.h);
-  const minimum = width < 540 ? 0.82 : width < 960 ? 0.54 : 0.64;
+  const minimum = minimumZoom(width);
   if (autoFit) zoom = Math.min(1.12, Math.max(maxFit, minimum));
   let left = mainBounds.x,
     top = mainBounds.y,
