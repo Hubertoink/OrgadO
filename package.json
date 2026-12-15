@@ -1,0 +1,73 @@
+{
+  "name": "orgado",
+  "version": "0.4.0",
+  "scripts": {
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "release": "npm test && electron-builder --win nsis --x64 --publish never",
+    "release:portable": "npm test && electron-builder --win portable --x64 --publish never",
+    "start": "node scripts/serve.mjs",
+    "release:web": "npm test && node scripts/release.mjs",
+    "desktop": "npm run build && electron ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hubertoink/OrgadO.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/hubertoink/OrgadO/issues"
+  },
+  "homepage": "https://github.com/hubertoink/OrgadO#readme",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "marked": "^18.4.2",
+    "playwright": "^1.62.0",
+    "prettier": "^3.8.1"
+  },
+  "description": "OrgadO Organisationsplanung",
+  "author": "Hubertoink",
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "de.hubertoink.orgado",
+    "productName": "OrgadO",
+    "asar": true,
+    "directories": {
+      "output": "release/desktop"
+    },
+    "files": [
+      "desktop/*.cjs",
+      "src/model.js",
+      "src/media.js",
+      "src/proposal.js",
+      "scripts/serve.mjs",
+      "scripts/agent.mjs",
+      "public/**/*",
+      "OrgadO.html"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "public/icon-512.png",
+      "artifactName": "OrgadO-${version}-x64.exe"
+    },
+    "nsis": {
+      "artifactName": "OrgadO-Setup-${version}-x64.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "de_DE",
+        "en_US"
+      ]
+    }
+  }
+}

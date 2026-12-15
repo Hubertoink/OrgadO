@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#252833" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>OrgadO · Jugendförderung</title>
+    <style>
+      /* styles */
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            d="M16 9v7M5 22v-6h22v6M16 16v6"
+            stroke="#64759a"
+            stroke-width="2.1"
+            stroke-linejoin="miter"
+            fill="none"
+          />
+          <rect x="10.5" y="2" width="11" height="9" fill="#2c3345" />
+          <g fill="#586b97">
+            <rect x=".5" y="20" width="9" height="9" />
+            <rect x="11.5" y="20" width="9" height="9" />
+            <rect x="22.5" y="20" width="9" height="9" />
+          </g></svg
+        >OrgadO
+      </div>
+      <nav class="nav" aria-label="Ansicht">
+        <button id="show-chart" data-i="org" title="Organigramm" aria-label="Organigramm" aria-pressed="true">
+          <span>Organigramm</span>
+        </button>
+        <button
+          id="show-compare"
+          data-i="compare"
+          title="Varianten vergleichen"
+          aria-label="Vergleich"
+          aria-pressed="false"
+        >
+          <span>Vergleich</span>
+        </button>
+      </nav>
+      <div class="actions">
+        <div class="history">
+          <button
+            class="square"
+            id="undo"
+            data-i="undo"
+            title="Rückgängig (Strg+Z)"
+            aria-label="Rückgängig"
+            disabled
+          ></button>
+          <button
+            class="square"
+            id="redo"
+            data-i="redo"
+            title="Wiederholen (Strg+Y)"
+            aria-label="Wiederholen"
+            disabled
+          ></button>
+        </div>
+        <button
+          class="btn"
+          id="assistant"
+          data-i="spark"
+          title="KI-Assistent"
+          aria-label="KI-Assistent"
+          aria-expanded="false"
+        >
+          <span>KI-Assistent</span>
+        </button>
+        <div class="menu">
+          <button
+            class="btn"
+            id="files"
+            data-i="folder"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="file-menu"
+            title="Projekt und Export"
+            aria-label="Projekt und Export"
+          >
+            <span class="file-word">Projekt</span><span class="caret" data-i="down"></span>
+          </button>
+          <div id="file-menu" class="pop" hidden>
+            <div class="menu-label">Projekt</div>
+            <button id="new" data-i="new">Leeres Projekt</button>
+            <button id="load" data-i="open">Datei öffnen …</button>
+            <button id="save" data-i="save">Projekt speichern …</button>
+            <button id="install" data-i="save" hidden>OrgadO installieren</button>
+            <div class="compact-history">
+              <button data-i="undo" id="undo-small">Rückgängig</button>
+              <button data-i="redo" id="redo-small">Wiederholen</button>
+            </div>
+            <button id="demo" data-i="org">Beispiel laden</button>
+            <hr />
+            <div class="menu-label">Export</div>
+            <button id="export" data-i="image">Organigramm als SVG</button>
+            <button id="print" data-i="print">Drucken / PDF</button>
+            <hr />
+            <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
+            <div class="menu-label">OrgadO {{version}}</div>
+          </div>
+        </div>
+        <button
+          class="btn primary"
+          id="add"
+          data-i="plus"
+          title="Einheit hinzufügen"
+          aria-label="Einheit hinzufügen"
+        >
+          <span class="add-word">Einheit hinzufügen</span>
+        </button>
+      </div>
+    </header>
+    <input hidden id="upload" type="file" accept=".json,.orgado,application/json" />
+    <div id="io-warning" role="status" hidden></div>
+    <main id="workspace">
+      <div class="head">
+        <div class="intro">
+          <div class="inline">
+            <h1 id="project">Jugendförderung</h1>
+            <span class="example" id="example">Beispiel</span>
+          </div>
+          <p class="sub" id="sub"></p>
+        </div>
+        <div class="switcher">
+          <div class="segments">
+            <div id="stands" role="group" aria-label="Organisationsstand"></div>
+            <button
+              class="create"
+              id="copy"
+              data-i="plus"
+              title="Neue Variante erstellen"
+              aria-label="Neue Variante erstellen"
+            ></button>
+          </div>
+        </div>
+      </div>
+      <div id="board">
+        <div id="canvas" tabindex="0" aria-label="Organigramm, verschiebbar und zoombar">
+          <div id="stage">
+            <svg
+              id="chart"
+              xmlns="http://www.w3.org/2000/svg"
+              role="group"
+              aria-label="Hierarchie der Organisationseinheiten"
+            ></svg>
+          </div>
+        </div>
+      </div>
+      <div class="foot" id="foot">
+        <div id="legend" class="legend"></div>
+        <span
+          id="gesture"
+          title="Zum Sortieren zwischen zwei Karten ziehen oder Alt und Pfeiltaste drücken. Mit gedrücktem Mausrad die Ansicht verschieben. Zum Kopieren mit Strg oder auf eine Variante ziehen."
+          data-i="move"
+          ><span>Ziehen zum Andocken · Rechtsklick für Aktionen</span><span>Lange drücken</span></span
+        >
+        <div class="tools">
+          <button class="btn" id="unassigned" title="Zur nächsten freien Einheit" hidden></button>
+          <button
+            class="square surface"
+            id="toggle-vk"
+            aria-label="Stellenanteile anzeigen"
+            aria-pressed="true"
+            title="Stellenanteile ausblenden"
+          >
+            VK
+          </button>
+          <button
+            class="square surface"
+            id="orient"
+            aria-pressed="false"
+            data-i="layout"
+            aria-label="Alle Einheiten einer Ebene nebeneinander"
+            title="Alle Einheiten einer Ebene nebeneinander"
+          ></button>
+          <div class="zoom">
+            <button
+              class="square"
+              id="minus"
+              data-i="minus"
+              aria-label="Verkleinern"
+              title="Verkleinern"
+            ></button>
+            <button id="scale" title="Originalgröße" aria-label="Originalgröße">100 %</button>
+            <button class="square" id="plus" data-i="plus" aria-label="Vergrößern" title="Vergrößern"></button
+            ><i></i>
+            <button
+              class="square"
+              id="fit"
+              data-i="fit"
+              aria-label="Gesamtes Organigramm einpassen"
+              title="Gesamtes Organigramm einpassen"
+            ></button>
+          </div>
+        </div>
+      </div>
+      <section id="compare" hidden>
+        <div class="compare-top">
+          <h2>Änderungen gegenüber</h2>
+          <select id="base" aria-label="Vergleichsstand"></select>
+        </div>
+        <div id="comparison"></div>
+        <p id="question" class="info" hidden></p>
+      </section>
+    </main>
+    <dialog id="reader" aria-label="Antwort in Leseansicht">
+      <section>
+        <header class="modalhead">
+          <h2>OrgadO · Leseansicht</h2>
+          <button
+            type="button"
+            class="square"
+            id="reader-close"
+            data-close
+            data-i="close"
+            aria-label="Leseansicht schließen"
+          ></button>
+        </header>
+        <div id="reader-body" tabindex="0"></div>
+        <footer class="modalfoot">
+          <button type="button" id="reader-copy" class="btn">Kopieren</button>
+          <button type="button" id="reader-save" class="btn primary" data-i="save">
+            Als Markdown speichern
+          </button>
+        </footer>
+      </section>
+    </dialog>
+    <dialog id="agent" aria-label="KI-Assistent">
+      <div id="chat-grip" role="separator" aria-orientation="vertical" aria-label="Chatbreite"
+           aria-controls="agent-chat" tabindex="0" title="Breite ziehen · Doppelklick für Standardbreite"></div>
+      <header class="modalhead">
+        <h2 data-i="spark">KI-Assistent</h2>
+        <div class="chat-size" role="group" aria-label="Schriftgröße">
+          <button type="button" class="square" id="chat-smaller" title="Schrift verkleinern" aria-label="Schrift verkleinern">A−</button>
+          <button type="button" class="square" id="chat-size" title="Standardschriftgröße wiederherstellen"></button>
+          <button type="button" class="square" id="chat-larger" title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
+        </div>
+        <button type="button" class="square" id="chat-expand" aria-controls="agent-chat"></button>
+        <button
+          type="button"
+          class="square"
+          id="agent-settings"
+          data-i="settings"
+          title="KI einrichten"
+          aria-label="KI einrichten"
+          aria-expanded="false"
+        ></button>
+        <button
+          type="button"
+          class="square"
+          id="agent-close"
+          data-i="close"
+          title="Schließen"
+          aria-label="KI-Assistent schließen"
+        ></button>
+      </header>
+      <form id="agent-config" hidden>
+        <h3>OpenAI einrichten</h3>
+        <p class="hint" id="agent-how">
+          Die Nutzung der API und der Websuche kann Kosten verursachen. Beim Senden erhält OpenAI
+          standardmäßig alle Varianten einschließlich Notizen und Personen. Der Chatverlauf wird separat auf
+          diesem Gerät gespeichert. Du kannst den Umfang im Chat einschränken.
+        </p>
+        <label class="field"
+          >Modell<select id="agent-model">
+            <option value="gpt-6.2-sol">GPT-6.2 Sol</option>
+            <option value="gpt-6.2-astra">GPT-6.2 Astra</option>
+            <option value="gpt-6.3-astra">GPT-6.3 Astra</option>
+          </select></label
+        >
+        <label class="field"
+          >OpenAI-API-Schlüssel<input
+            type="password"
+            id="agent-key"
+            autocomplete="off"
+            required
+            maxlength="512"
+            placeholder="sk-…"
+        /></label>
+        <div class="agent-toggles" id="agent-save-option" hidden>
+          <label><input id="agent-remember" type="checkbox" checked />Auf diesem PC angemeldet bleiben</label>
+        </div>
+        <p class="hint" id="agent-storage">Der lokale Server behält den Schlüssel bis zum Trennen, bis zum
+          Serverstopp oder bis zu zwei Stunden ohne Aktivität im Arbeitsspeicher.</p>
+        <div class="inline">
+          <button type="submit" class="btn primary" id="agent-connect">Prüfen und verbinden</button
+          ><button type="button" class="btn" id="agent-disconnect" hidden>Trennen</button>
+        </div>
+        <p id="agent-feedback" role="status" class="hint"></p>
+        <button type="button" class="btn" id="agent-back">Zurück zum Chat</button>
+      </form>
+      <div id="agent-chat">
+        <div class="agent-bar">
+          <span id="agent-status">Lokal</span>
+          <button type="button" id="agent-history" data-i="clock" aria-expanded="false">Verlauf</button>
+          <button type="button" id="agent-clear" data-i="plus">Neuer Chat</button>
+        </div>
+        <p id="chat-warning" class="hint" role="status" hidden></p>
+        <p id="agent-warning" class="hint" role="alert" hidden></p>
+        <section id="chat-history" hidden>
+          <h3>Chatverlauf</h3>
+          <p class="hint">
+            Lokal auf diesem Gerät. Beim Fortsetzen gilt der aktuell geöffnete Projektstand. Anhänge bei
+            Bedarf erneut hinzufügen.
+          </p>
+          <div id="chat-list"></div>
+        </section>
+        <div id="agent-scroll">
+          <section id="agent-welcome">
+            <h3>Organisation prüfen</h3>
+            <p class="hint">
+              Der lokale Check zeigt freie Einheiten, Leitungsspannen und fehlende Aufgaben im aktuellen
+              Stand.
+            </p>
+            <button type="button" class="btn" id="agent-review" data-i="compare" hidden>
+              Entwurf prüfen und Alternative entwickeln
+            </button>
+            <button type="button" class="btn" id="agent-check" data-i="org">Lokaler Strukturcheck</button>
+            <button type="button" class="btn" id="agent-suggest" data-i="spark" hidden>
+              Frage vorschlagen
+            </button>
+          </section>
+          <div id="agent-log" role="log" aria-live="polite"></div>
+          <div id="agent-wait" role="status" aria-label="Antwort wird erstellt" hidden>
+            <i></i><i></i><i></i>
+          </div>
+        </div>
+        <div id="agent-intro">
+          <h3>Mit KI planen</h3>
+          <p class="hint">
+            Vergleiche Stände, recherchiere öffentlich benannte Leitungen mit Quellen oder lass dir eine neue
+            Variante zur Prüfung vorschlagen.
+          </p>
+          <button type="button" class="btn primary" id="agent-setup" data-i="settings">KI einrichten</button>
+        </div>
+        <form id="agent-compose" hidden>
+          <details id="agent-options">
+            <summary>Automatisch · Gesamtes Projekt</summary>
+            <div class="agent-options-body">
+              <div class="agent-options">
+                <label class="field"
+                  >Kontext für OpenAI<select id="agent-scope">
+                    <option value="all">Gesamtes Projekt</option>
+                    <option value="current">Aktueller Stand</option>
+                    <option value="structure">Aktuelle Struktur</option>
+                    <option value="none">Nur Chat</option>
+                  </select></label
+                >
+                <label class="field"
+                  >Analysetiefe<select id="agent-effort">
+                    <option value="medium">Ausgewogen</option>
+                    <option value="high" selected>Gründlich</option>
+                    <option value="xhigh">Sehr gründlich</option>
+                  </select></label
+                >
+              </div>
+              <div class="agent-toggles">
+                <label><input id="agent-web" type="checkbox" checked />Websuche erlauben</label>
+                <label><input id="agent-people" type="checkbox" checked />Personen einbeziehen</label>
+              </div>
+              <p class="hint">
+                Änderungen an Kontext oder Personen starten einen neuen Chat. Namen in Freitexten bleiben
+                enthalten.
+              </p>
+            </div>
+          </details>
+          <span class="hint" id="agent-disclosure"></span>
+          <input
+            type="file"
+            id="agent-files"
+            hidden
+            multiple
+            accept=".doc,.docx,.pdf,.png,.jpg,.jpeg,.webp"
+          />
+          <div id="agent-attachments"></div>
+          <span id="agent-file-hint" class="hint" hidden
+            >Alle angehängten Dateien gehen bei jeder Nachricht vollständig an OpenAI, auch bei
+            ausgeschalteten Personenfeldern. Zum Beenden entfernen.</span
+          >
+          <span id="agent-file-error" class="hint" role="status"></span>
+          <textarea
+            id="agent-input"
+            aria-label="Frage an den KI-Assistenten"
+            maxlength="6000"
+            rows="3"
+            placeholder="Frage zur Organisation stellen …"
+          ></textarea>
+          <div class="agent-bar">
+            <button
+              type="button"
+              class="btn"
+              data-i="attach"
+              id="agent-attach"
+              title="Bild, Word oder PDF anhängen · bis 12 MB"
+            >
+              Anhängen
+            </button>
+            <span class="hint">Umschalt + Enter für Umbruch</span>
+            <button type="submit" class="btn primary" id="agent-send" data-i="send">Senden</button>
+            <button type="button" class="btn" id="agent-stop" hidden>Stoppen</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-heading">
+      <form id="unit-form">
+        <div class="modalhead">
+          <h2 id="editor-heading">Einheit hinzufügen</h2>
+          <button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button>
+        </div>
+        <div class="fields">
+          <label class="field"
+            >Bezeichnung<input
+              id="name"
+              required
+              maxlength="110"
+              autocomplete="off"
+              placeholder="z. B. Jugendhaus Nord"
+          /></label>
+          <div class="pair">
+            <label class="field">Typ<select id="type"></select></label>
+            <label class="field" id="code-label"
+              >Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"
+            /></label>
+          </div>
+          <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
+          <label class="field" id="staff-label" hidden
+            >Position unter der Abteilungsleitung
+            <select id="staff-layout">
+              <option value="side">Seitlich links über den Sachgebieten</option>
+              <option value="line">In der Reihe der Sachgebiete</option>
+            </select>
+          </label>
+          <label class="field" id="scope-label"
+            >Ausrichtung<select id="scope">
+              <option>Dezentral</option>
+              <option>Zentral</option>
+              <option>Gemischt</option>
+            </select></label
+          >
+          <section id="staffing" aria-label="Stellenanteile">
+            <label class="field"
+              >Eigene Stellenanteile (VK)<input
+                id="vk"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="z. B. 0,75"
+                aria-describedby="vk-hint"
+            /></label>
+            <div class="vk-summary">
+              <span>Untereinheiten</span><output id="vk-children"></output><strong>Gesamt</strong
+              ><output id="vk-total" aria-live="polite"></output>
+            </div>
+            <span class="hint" id="vk-hint"
+              >Nur die eigenen Vollzeitstellen eintragen. Anteile der Untereinheiten werden automatisch
+              addiert.</span
+            >
+          </section>
+          <section id="personnel" aria-label="Personen und Leitung">
+            <div class="inline">
+              <h3>Personen und Leitung</h3>
+              <button type="button" class="btn" id="person-add" data-i="plus">Person</button>
+            </div>
+            <div id="person-list"></div>
+            <datalist id="person-roles">
+              <option>Abteilungsleitung</option>
+              <option>Sachgebietsleitung</option>
+              <option>Referatsleitung</option>
+              <option>Stabsstellenleitung</option>
+              <option>Teamleitung</option>
+              <option>Leitung</option>
+              <option>Stellvertretung</option>
+              <option>Mitarbeit</option>
+            </datalist>
+          </section>
+          <fieldset id="card-color">
+            <legend>Kartenfarbe</legend>
+            <div class="color-heading">
+              <output id="color-preview" aria-live="polite"></output>
+              <button type="button" id="reset-color">Standardfarbe</button>
+            </div>
+            <div id="swatches"></div>
+          </fieldset>
+          <label class="field"
+            >Aufgaben<textarea
+              id="tasks"
+              rows="3"
+              maxlength="6000"
+              placeholder="Wofür ist die Einheit verantwortlich?"
+            ></textarea>
+          </label>
+          <details id="details">
+            <summary>Fachliches Profil</summary>
+            <div class="more">
+              <label class="field"
+                >Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"
+              /></label>
+              <label class="field">Zielgruppen<input id="audience" maxlength="300" /></label>
+              <label class="field"
+                >Funktion im Gesamtsystem<input
+                  id="function"
+                  maxlength="300"
+                  placeholder="z. B. Fachberatung, Koordination"
+              /></label>
+              <label class="field"
+                >Organisationsprinzipien<textarea
+                  id="principles"
+                  maxlength="1500"
+                  placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"
+                ></textarea>
+              </label>
+            </div>
+          </details>
+          <p class="hint" id="stand-info"></p>
+        </div>
+        <div class="modalfoot">
+          <button
+            type="button"
+            id="delete"
+            class="square danger"
+            data-i="bin"
+            aria-label="Einheit entfernen"
+            title="Einheit entfernen"
+          ></button>
+          <button class="btn" type="button" data-close>Abbrechen</button
+          ><button type="submit" class="btn primary" id="apply">Hinzufügen</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="popup" aria-labelledby="pop-heading">
+      <form id="pop-form">
+        <div class="modalhead">
+          <h2 id="pop-heading"></h2>
+          <button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button>
+        </div>
+        <div class="fields">
+          <p id="pop-text" class="hint"></p>
+          <label id="pop-name-label" class="field"
+            ><span id="pop-label">Name</span><input id="pop-name" maxlength="85" required autocomplete="off"
+          /></label>
+          <label id="pop-note-label" class="field"
+            >Grundidee und offene Fragen<textarea id="pop-note" rows="3" maxlength="3000"></textarea>
+          </label>
+        </div>
+        <div class="modalfoot">
+          <button class="btn" type="button" data-close>Abbrechen</button
+          ><button type="submit" class="btn primary" id="pop-ok">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ring" aria-label="Schnellaktionen">
+      <div id="wheel">
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <circle cx="110" cy="110" r="109" fill="none" stroke="#687ca6" stroke-width="1.5" />
+        </svg>
+        <button id="dismiss" class="square" data-i="close" aria-label="Schließen"></button>
+        <div id="choices"></div>
+      </div>
+    </dialog>
+    <div id="drag-preview" aria-hidden="true" hidden><svg></svg><span></span></div>
+    <div id="notice" role="status" hidden></div>
+    <script>
+      /* application */
+    </script>
+  </body>
+</html>

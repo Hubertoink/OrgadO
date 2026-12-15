@@ -1,6 +1,6 @@
 # OrgadO
 
-OrgadO ist ein interaktiver Entwurf für die Organisationsplanung. Im Browser lässt sich ein Organigramm erstellen, als Variante kopieren und mit dem Ist-Stand vergleichen. Zu jeder Einheit können Aufgaben, Sozialraum, Zielgruppen und fachliche Zuständigkeiten erfasst werden.
+OrgadO ist eine lokal nutzbare Windows- und Web-App für die Organisationsplanung. Hier lässt sich ein Organigramm erstellen, als Variante kopieren und mit dem Ist-Stand vergleichen. Zu jeder Einheit können Aufgaben, Sozialraum, Zielgruppen und fachliche Zuständigkeiten erfasst werden.
 
 ## Ziel
 
@@ -15,10 +15,124 @@ Wie könnten aus neun Sachgebieten acht werden? Das mitgelieferte Beispiel zeigt
 | Variante 1 | Das Sachgebiet „Medien & Projekte“ entfällt. Die Medienpädagogik wechselt zum Querschnitt, der Campus Neckarstadt-West zum Sachgebiet West. | Reicht die Leitungszeit im Westen auch für den Campus? |
 | Variante 2 | Nord und Nordost erhalten eine gemeinsame Leitung. | Wie bleibt die Leitung in beiden Sozialräumen präsent? |
 
-## Ausprobieren
+## Start
 
-1. [OrgadO.html herunterladen](https://raw.githubusercontent.com/Hubertoink/OrgadO/main/OrgadO.html) und die gespeicherte Datei im Browser öffnen. Die Anwendung läuft ohne Installation oder Server.
-2. **Variante 1** oder **Variante 2** auswählen und unter **Vergleich** den **Ist-Stand** als Bezug wählen.
-3. Für eine eigene Planung über **Projekt → Leeres Projekt** beginnen. Mit dem **+** neben den Varianten lässt sich der aktuelle Stand unabhängig weiterbearbeiten.
+- **Windows x64** lade den Installer **OrgadO-Setup-0.4.0-x64.exe** aus dem [GitHub-Release](https://github.com/Hubertoink/OrgadO/releases/tag/v0.4.0) herunter. Schließe eine laufende portable Version und starte den Installationsassistenten. Danach öffnest du OrgadO im Startmenü. Die App enthält die Laufzeit. Der Installer ist nicht digital signiert, deshalb kann Windows einen unbekannten Herausgeber anzeigen.
+- **Als Web-App** startest du OrgadO im Projektverzeichnis mit `npm start` und öffnest [OrgadO im Browser](http://127.0.0.1:4178/). Dafür reicht Node.js. Die fertige App liegt bereits im Repository. Der Server lauscht nur auf diesem Rechner. Nach dem ersten vollständigen Laden kann die App auch offline starten, wenn der Browser Service Worker und lokalen Speicher zulässt.
+- **Zur Installation** wählst du in unterstützten Browsern **Projekt → OrgadO installieren** oder die Installationsfunktion des Browsers.
+- **Als Einzeldatei** kannst du [OrgadO.html](OrgadO.html) direkt per Doppelklick öffnen. Dafür brauchst du weder Node.js noch einen Server.
 
-OrgadO speichert Änderungen lokal im Browser, sofern dieser das zulässt. Über **Projekt → Projekt speichern** lässt sich das gesamte Projekt mit allen Varianten als JSON-Datei sichern und später über **Datei öffnen** wieder laden. Das Organigramm kann als SVG exportiert oder über den Druckdialog als PDF gespeichert werden.
+Für eine eigene Planung wählst du **Projekt → Leeres Projekt**. Mit dem **+** neben den Varianten kopierst du den gesamten aktiven Stand. Über **Vergleich** kannst du die Änderungen gegenüber dem Ist-Stand oder einer anderen Variante prüfen.
+
+Rechtsklick auf **Ist-Stand** oder einen Variantenreiter öffnet das Ringmenü für genau diesen Stand. Auf Touchscreens lange drücken, mit der Tastatur **Umschalt+F10** verwenden. Damit lassen sich auch inaktive Stände duplizieren, Varianten bearbeiten oder löschen und die Notiz des Ist-Stands ändern. Bei vielen Varianten blättert das Mausrad über der Leiste durch die Reiter.
+
+**Ist-Stand → Zurücksetzen** entfernt nach Bestätigung die Inhalte des Ist-Stands bis auf den Abteilungsnamen. Die anderen Varianten bleiben erhalten. Mit **Strg+Z** kannst du das Zurücksetzen in derselben Sitzung rückgängig machen.
+
+## Arbeiten auf der Fläche
+
+| Aktion | Bedienung |
+| --- | --- |
+| Freie Einheit anlegen | **Einheit hinzufügen** wählen. Über das Ringmenü auf einer freien Stelle kannst du den Ort vorgeben. |
+| Direkt unterordnen | Das **+** an einer Karte fügt dort eine Untereinheit hinzu. |
+| Bearbeiten | Karte anklicken oder antippen. Ein Klick oder Tipp außerhalb des Editors verwirft ungespeicherte Eingaben. |
+| Personen und Leitung | Öffne die Einheit und wähle **Personen und Leitung → + Person**. Erfasse Name, Funktion und optional die HTTPS-Quelle. Die erste Leitungsrolle oder die erste eingetragene Person erscheint auf der Karte. Weitere Personen sind im Editor sichtbar. |
+| Stabsstelle oder Referat anlegen | Im Feld **Typ** den gewünschten Eintrag wählen. Die Karte zeigt den Typ mit einem eigenen Symbol und dem optionalen Kürzel. |
+| Stabsstelle seitlich anzeigen | Eine Stabsstelle direkt an die Abteilungsleitung ziehen. Sie erscheint links am Verbindungsstrang oberhalb der Sachgebiete. Unter **Position unter der Abteilungsleitung** kannst du sie auch in die Reihe der Sachgebiete setzen. Die Zuordnung bleibt dabei erhalten. |
+| Kartenfarbe wählen | Im Ringmenü **Kartenfarbe** wählen und einen der zwölf Farbtöne antippen. Die Auswahl gilt sofort für diese Einheit im aktiven Stand. Im Editor wird sie erst mit **Speichern** übernommen. **Standardfarbe** stellt die automatische Farbwahl anhand von Typ und Ausrichtung wieder her. |
+| Reihenfolge ändern | Auf derselben Ebene zum Rand einer Nachbarkarte ziehen. Die grüne Linie zeigt an, wo beim Loslassen eingefügt wird. Alle Untereinheiten bleiben zugeordnet. Mit der Tastatur eine Karte fokussieren und **Alt + Pfeiltaste** drücken. |
+| Andocken | Die Karte auf eine andere Einheit ziehen und bei grüner Markierung loslassen. Die Untereinheiten ziehen mit. |
+| Lösen | Auf freier Fläche ablegen oder im Ringmenü **Lösen** wählen. Die gestrichelte Umrandung kennzeichnet einen freien Zweig. Über **… frei** unten springst du zum nächsten freien Zweig. |
+| Kopieren | Mit **Strg** oder **⌘** ziehen. Für eine Kopie in einem anderen Stand die Karte direkt auf dessen Reiter ziehen. Bestehende Einheiten bleiben erhalten. |
+| Ringmenü | Rechtsklick oder etwa eine halbe Sekunde lang drücken. Mit der Tastatur eine Karte fokussieren und **Umschalt+F10** drücken. **Kopieren** und **Einfügen** funktionieren auch nach einem Variantenwechsel. |
+| Ansicht | Das Mausrad gedrückt halten und ziehen, auch über einer Karte oder einem Pluszeichen. Auf freier Fläche geht das auch mit der linken Maustaste. Per Zwei-Finger-Geste, **Strg** + Mausrad oder den Zoomtasten skalieren. |
+| Abbrechen und korrigieren | **Esc** bricht das Ziehen ab oder schließt das Menü. **Strg+Z** macht die letzte Änderung rückgängig, **Strg+Y** wiederholt sie. |
+
+Die Abteilung bleibt der feste Ausgangspunkt des Organigramms. Bei Platzkonflikten verschiebt OrgadO freie Zweige so, dass sich die Karten nicht überdecken. Die Option für reduzierte Bewegung im Betriebssystem wird berücksichtigt.
+
+## Stellenanteile (VK)
+
+Im Editor jeder Organisationseinheit kannst du unter **Eigene Stellenanteile (VK)** eine Zahl mit Komma oder Punkt und bis zu vier Nachkommastellen eintragen. 1 VK entspricht einer Vollzeitstelle. Ein leeres Feld bedeutet, dass der Wert unbekannt ist. Eine ausdrücklich eingetragene Null erscheint als 0 VK.
+
+Jede Einheit addiert ihre eigenen VK zu den Summen ihrer direkt untergeordneten Einheiten. Zum Beispiel ergeben 0,5 VK für die Sachgebietsleitung und 1,25 sowie 0,75 VK in zwei Einrichtungen zusammen 2,5 VK für das Sachgebiet. Die Abteilung übernimmt diese 2,5 VK genau einmal. Bereits auf Einrichtungen verteilte Stellenanteile dürfen nicht zusätzlich als eigene VK im Sachgebiet stehen.
+
+- **Σ** kennzeichnet eine Summe mit Anteilen aus Untereinheiten. Bei fehlenden Einträgen ist die Summe ein Zwischenstand. Öffne eine Karte, um den eigenen Anteil und die Summe der Untereinheiten zu prüfen.
+- Der Schalter **VK** neben dem Zoom blendet die Anzeigen auf den Karten ein oder aus. Die Einstellung wird im Projekt gespeichert und gilt auch für SVG und Druck.
+- Freie Zweige haben eine eigene Summe. Beim Andocken, Verschieben oder Lösen werden die Summen neu berechnet. Seitliche Stabsstellen zählen zu ihrer übergeordneten Einheit.
+- Der Variantenvergleich zeigt veränderte Eigenanteile und Summen. Der Assistent erhält im vollständigen Kontext beide Werte und kann Stellenanteile in Entwürfen vorschlagen. Bei älteren Projekten bleiben VK-Angaben im Freitext unverändert.
+
+## KI-Assistent
+
+Über **KI-Assistent → Lokaler Strukturcheck** erhältst du ohne Internet und Schlüssel eine Übersicht über freie Zweige, Leitungsspannen und fehlende Aufgabenbeschreibungen.
+
+Für den Chat öffnest du die EXE oder die Web-App mit `npm start`. Wähle **KI-Assistent → KI einrichten**, gib deinen OpenAI-API-Schlüssel ein und wähle **Prüfen und verbinden**. Voreingestellt ist **GPT-6.2 Sol**. Du kannst auch **GPT-6.2 Astra** und **GPT-6.3 Astra** auswählen. Der Modellzugriff hängt vom verwendeten API-Konto ab. Der Chat und die Websuche können Kosten verursachen.
+
+Nach der Einrichtung schreibst du direkt in den Chat. Der Assistent entscheidet je nach Auftrag, ob er antwortet, im Web recherchiert oder eine Variante vorschlägt. Du kannst im Chat Grenzen vorgeben, etwa „Nur erklären“ oder „Ohne Websuche“. Für eine verbindliche Einschränkung der Datenübertragung nutze die Einstellungen **vor dem Senden**.
+
+- „Vergleiche die Leitungsspannen in allen Varianten.“ Der Assistent kann die Stände anhand der Projektdaten vergleichen.
+- „Wer leitet aktuell die Jugendförderung und die Sachgebiete in Mannheim?“ Bei einer Webrecherche zeigt der Chat die verfügbaren Quellen als Links. Prüfe Veröffentlichungsdatum und Funktion vor der Übernahme einer Besetzung.
+- „Entwirf eine Variante mit acht Sachgebieten und begründe die Zuordnung der Einrichtungen.“ Die Vorschau zeigt die vorgeschlagenen Änderungen am aktiven Stand. Du kannst im Chat nachbessern lassen. Erst **Als neue Variante übernehmen** erzeugt eine Kopie. Bestehende Stände bleiben erhalten.
+
+**Automatisch · Gesamtes Projekt** übermittelt bei jeder Chatnachricht den aktuellen Stand und alle weiteren Varianten einschließlich Zuordnungen, Aufgaben, fachlicher Profile, Notizen, Personen, Funktionen und Quellen an OpenAI. Die Anfrage enthält bis zu sieben vorherige Frage-Antwort-Paare und berücksichtigt bisherige Vorschläge. Der lokale Strukturcheck übermittelt nichts.
+
+Klappe **Automatisch** auf, um die Websuche auszuschalten, die Analysetiefe zu ändern (Standard **Gründlich**) oder den Kontext auf **Aktueller Stand**, **Aktuelle Struktur** oder **Nur Chat** zu begrenzen. **Nur Chat** schließt Variantenentwürfe aus. Du kannst Personenfelder separat ausschließen. Namen in Freitexten wie Notizen und Nachrichten werden dabei nicht gefiltert. Ein Wechsel des Kontexts oder der Personenfreigabe beginnt ein neues Gespräch, damit der bisherige Verlauf bei einer Einschränkung nicht erneut gesendet wird. Prüfe vor dem Senden, welche Daten du teilen darfst.
+
+### Verbindung und Einstellungen
+
+In der **Windows-App** ist **Auf diesem PC angemeldet bleiben** vorausgewählt. Nach erfolgreicher Prüfung speichert OrgadO Schlüssel und Modell verschlüsselt in `%APPDATA%\OrgadO\KI-Verbindung.bin`. Beim nächsten Start lädt die App diese Verbindung lokal, ohne eine Anfrage an OpenAI zu schicken. Die Speicherung bleibt beim Wechsel der EXE unter demselben Windows-Konto und im selben App-Profil erhalten. [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) nutzt den Schutz des Windows-Benutzerkontos. Wer unter diesem Konto arbeitet, kann die KI verwenden.
+
+- In den KI-Einstellungen lässt du zum Modellwechsel das Schlüsselfeld leer. Ein neuer Schlüssel ersetzt den gespeicherten erst nach erfolgreicher Prüfung.
+- **Verbindung löschen** entfernt den gespeicherten Zugang und trennt die aktive Sitzung. Projekte und Gespräche bleiben erhalten. Einen Schlüssel beim Anbieter zu widerrufen ist ein separater Schritt.
+- Auf gemeinsam genutzten Rechnern kannst du das Häkchen vor dem Verbinden entfernen. Die Sitzung endet dann beim Schließen oder nach zwei Stunden ohne Aktivität. Eine frühere Speicherung wird beim erfolgreichen Verbinden ohne Häkchen gelöscht. Falls die Verschlüsselung fehlschlägt, zeigt die App einen Hinweis und speichert keinen unverschlüsselten Schlüssel.
+- In der **Web-App** kann derselbe Tab nach einem Neuladen die laufende Sitzung über eine zufällige Sitzungskennung fortsetzen. Der Schlüssel bleibt im Arbeitsspeicher des lokalen Servers. **Trennen**, das Beenden des Servers oder zwei Stunden Inaktivität beenden die Sitzung.
+
+OrgadO merkt sich Modell, Analysetiefe, Websuche, Kontext und Personenfreigabe lokal. Beim Öffnen eines früheren Chats gelten dessen Kontext- und Analyseoptionen. Chatverlauf und Schlüssel sind kein Teil der Projektdatei. Die einzeln geöffnete HTML-Datei unterstützt den lokalen Check.
+
+### Chatverlauf
+
+Mit **Chat vergrößern** in der Kopfzeile wechselst du zwischen Seitenansicht und voller Fensterbreite. In der Seitenansicht kannst du den linken Rand ziehen oder dort mit den Pfeiltasten die Breite ändern. Ein Doppelklick setzt die Breite zurück. **A−** und **A+** ändern die Schriftgröße für das Gespräch und den Verlauf. Ein Klick auf die Zahl setzt die Schrift auf die Standardgröße zurück. OrgadO merkt sich die Ansicht auf diesem Gerät.
+
+Die drei Punkte zeigen die Wartezeit bis zur ersten Textausgabe. Während die Antwort eintrifft, baut sich der Text abschnittsweise auf. Du kannst im Chat nach oben scrollen, um frühere Passagen zu lesen, oder mit **Stoppen** die Anfrage abbrechen. Varianten lassen sich erst nach der Prüfung des vollständigen Entwurfs übernehmen.
+
+Das Schließen des Assistenten, der Wechsel zwischen Vergleich und Organigramm, die Auswahl einer anderen Variante und das Rückgängigmachen von Änderungen lassen das Gespräch bestehen. **Neuer Chat** beginnt ein weiteres Gespräch. Beim Öffnen eines anderen Projekts beginnt ebenfalls ein neuer Chat. Unter **Verlauf** lassen sich ältere Gespräche öffnen, fortsetzen und mit dem Papierkorb und einer zweiten Bestätigung löschen.
+
+Das Fortsetzen verwendet den aktuell geöffneten Stand mit den Einstellungen des gewählten Gesprächs. Die alten Chatnachrichten bleiben lesbar. Das Organigramm wird dabei nicht zurückgesetzt. Frühere Vorschläge lassen sich nur übernehmen, wenn der zugrunde liegende Stand übereinstimmt. Die letzte Unterhaltung wird beim Neustart wieder geöffnet. Du kannst den Verlauf ohne API-Schlüssel lesen.
+
+Die Windows-App speichert Verlauf, Quellen und Vorschläge lokal im Benutzerprofil unter `%APPDATA%\OrgadO\Chatverlauf.json`. Die Web-App nutzt dafür den lokalen Browserspeicher. Gespräche können personenbezogene Angaben enthalten. Der Verlauf wird getrennt von der Projektdatei gespeichert und nicht zwischen Geräten synchronisiert.
+
+### Entwurf prüfen und Alternative entwickeln
+
+Die gleichnamige Schaltfläche im Chat bereitet eine Frage vor. Ergänze vor dem Senden eigene Rahmenbedingungen, etwa eine feste Zahl von Sachgebieten, eine Vorgabe zu Leitungsstellen oder Angebote, die zusammenbleiben müssen. Du kannst dieselbe Aufgabe auch frei formulieren.
+
+Bei komplexen Beratungsaufträgen soll der Assistent zuerst die bestehende Lösung würdigen und anschließend einen Gegenentwurf mit eigenem Ordnungsprinzip vorlegen. Dazu gehören die wichtigsten Zielkonflikte, eine begründete Empfehlung, das stärkste Gegenargument und offene Entscheidungsfragen. Eine reine Einschätzung erhältst du mit dem Zusatz „Bitte nur bewerten“. Bei einer Vorschau berechnet OrgadO die Zahl und Ausrichtung der Sachgebiete, die direkten Unterstellungen und die erfassten VK anhand der beiden Stände. Prüfe, ob die vorgeschlagenen Zuordnungen deine Vorgaben erfüllen.
+
+In der **Leseansicht** kannst du Antworten in einem breiten Fenster lesen, kopieren oder als Markdown-Datei speichern. In der neuen Variante bleibt eine Kurznotiz erhalten. Die ausführliche Bewertung findest du weiterhin im Verlauf.
+
+### Organigramm aus einer Vorlage
+
+1. Im Chat **Anhängen** wählen, Dateien ins Chatfenster ziehen oder einen Screenshot mit **Strg+V** einfügen. Möglich sind PNG, JPEG, WebP, Word und PDF. Pro Nachricht sind bis zu vier Dateien mit insgesamt 12 MB einschließlich separat übermittelter Bilder möglich.
+2. Beispielsweise „Erstelle aus dem Bild eine neue Variante. Frag nach, wenn eine Verbindung unklar ist.“ schreiben oder die Vorlage direkt ohne Text senden. Bei der Einstellung **Nur Chat** kannst du die Datei besprechen. Für eine Variante wird Projektkontext benötigt.
+3. Rückfragen im Chat beantworten und die Importvorschau prüfen. **Einheiten und Zuordnungen prüfen** zeigt die Details. **Als neue Variante übernehmen** legt das erkannte Organigramm separat an. Vorhandene Stände werden dabei nicht verändert.
+
+Die App sendet angehängte Dateien vollständig an OpenAI, auch bei deaktivierten Personenfeldern. Sie bleiben für Rückfragen sichtbar und werden mit jeder Nachricht erneut übertragen, bis du sie entfernst oder den Chat zurücksetzt. Sie werden nicht in der Projektdatei gespeichert. Bereits besprochene Inhalte können im Verlauf stehen. Anhänge und API-Schlüssel werden nicht im Verlauf gespeichert. Bei einem späteren Wechsel zurück zu einer Unterhaltung musst du die Datei bei Bedarf erneut hinzufügen.
+
+Bei DOCX liest OrgadO eingebettete PNG-, JPEG- und WebP-Bilder im Hauptdokument zusätzlich als Bild ein. DOC enthält für die KI nur Text. Für mit Word-Formen oder SmartArt gezeichnete Organigramme ist ein PDF oder ein Screenshot am zuverlässigsten, damit die Verbindungslinien sichtbar sind. Siehe auch [Dateieingaben bei OpenAI](https://developers.openai.com/api/docs/guides/file-inputs/).
+
+## Daten und Export
+
+Die Windows-App sichert den Arbeitsstand automatisch als JSON im Benutzerprofil unter `%APPDATA%\OrgadO\Arbeitsstand.json` und stellt ihn beim nächsten Start wieder her. Über **Strg+S** lässt sich eine separate Datei an einem frei gewählten Ort speichern. Diese Kopie wird nicht automatisch aktualisiert. Der Browser, die Desktop-App und die direkt geöffnete HTML-Datei haben getrennte Speicherbereiche. Für den Wechsel oder eine Sicherung wählst du **Projekt → Projekt speichern** und öffnest die JSON-Datei am Ziel mit **Projekt → Datei öffnen**. Sie enthält alle Varianten, freien Zweige und deren gespeicherte Positionen. Alte Projekte im Format `OrgadO-1` lassen sich weiterhin laden.
+
+Der SVG-Export und der Ausdruck des Organigramms einschließlich PDF enthalten die mit der Abteilung verbundenen Einheiten. Freie Zweige bleiben im Projekt.
+
+## Entwicklung
+
+Für die Entwicklung mit Node.js 24 im Projektverzeichnis ausführen.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Die Quellen liegen in `src/`. `npm run build` erzeugt daraus die eigenständig nutzbare `OrgadO.html`. `npm test` baut sie neu und prüft die Bedienung in Chromium. Das Manifest, die App-Symbole und der Service Worker liegen in `public/`.
+
+Unter Windows x64 startet `npm run desktop` die Electron-Version. `npm run release` baut nach den Tests den Windows-Installer in `release/desktop/`. `npm run release:portable` erstellt auf Wunsch eine portable EXE. `node tests/desktop.mjs` prüft die lokale Sicherung und den Neustart mit einem isolierten Profil. `npm run release:web` erstellt optional das frühere Web-Paket mit Node.js-Laufzeit und Lizenz. Die Chat-Tests simulieren OpenAI und benötigen keinen Schlüssel.
