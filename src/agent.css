@@ -519,6 +519,20 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.report .search-links,
+.report .search-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #f5f7fb;
+  color: var(--muted);
+}
+.report .search-links summary {
+  color: var(--blue-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
 .report :is(h3, h4) {
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -743,6 +757,26 @@
 #agent-wait i:nth-child(3) {
   animation-delay: 0.28s;
 }
+#agent-progress {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: #f1f4fa;
+  color: var(--blue-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+#agent-progress::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--blue);
+}
 #agent-log .live-answer {
   font-size: 14px;
   line-height: 1.62;
@@ -763,6 +797,14 @@
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #agent-progress::after {
+    width: 40%;
+    animation: preview-progress 1.65s ease-in-out infinite;
+  }
+  @keyframes preview-progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
   #agent-wait i {
     animation: thinking 1.15s ease-in-out infinite;
   }

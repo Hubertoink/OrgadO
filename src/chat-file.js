@@ -39,7 +39,13 @@ function turnData(turn) {
   const { result } = turn;
   const answer = { text: text(result.text), citations: result.citations.map(citation) };
   const clean = { stand, prompt: text(turn.prompt), result: answer };
+  if (["image", "file", "multiple"].includes(turn.attachment)) clean.attachment = turn.attachment;
   if (result.researched) answer.researched = true;
+  if (Array.isArray(result.webSources)) {
+    answer.webSources = [
+      ...new Set(result.webSources.filter((url) => typeof url === "string" && url && validSource(url))),
+    ];
+  }
   if (result.plan && turn.changes) {
     answer.imported = !!result.imported;
     answer.plan = planData(result.plan, answer.imported);

@@ -1130,6 +1130,85 @@ test("Langes Drücken auf den Variantenreiter öffnet das Ringmenü", async (t) 
   await action("Bearbeiten").tap();
   assert.equal(await l("#pop-name").inputValue(), "Variante 1");
 });
+test("Bild mit Variante trennt mitgesendete Vorlage, besuchte Seiten und direkte Belege", async (t) => {
+  const png = await readFile("public/icon-192.png");
+  const source = "https://example.org/stadtteile";
+  const calls = [];
+  const instance = appServer(async (url, options) => {
+    if (url.includes("/models/")) return Response.json({ id: "gpt-6.2-sol" });
+    calls.push(JSON.parse(options.body));
+    const sources =
+      calls.length === 2
+        ? [
+            { url: source },
+            { url: source },
+            { url: "javascript:alert(1)" },
+            { url: "https://user@example.com/" },
+          ]
+        : [];
+    return Response.json({
+      output: [
+        ...(calls.length === 1
+          ? []
+          : [{ type: "web_search_call", status: "completed", action: { type: "search", sources } }]),
+        {
+          type: "function_call",
+          name: "propose_variant",
+          arguments: JSON.stringify({
+            name: "Regionen",
+            analysis: "Die Zuordnung folgt der Karte.",
+            operations: [{ action: "move", id: "haus0", parent: "sg3" }],
+          }),
+        },
+      ],
+    });
+  });
+  instance.listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  t.after(() => instance.close());
+  const { page, l } = await setup(t, {}, "http://127.0.0.1:" + instance.address().port + "/");
+  await l("#assistant").click();
+  await l("#agent-setup").click();
+  await l("#agent-key").fill("sk-test-fixture");
+  await l("#agent-connect").click();
+  await l("#agent-input").waitFor();
+  await l("#agent-files").setInputFiles({ name: "Regionen.png", mimeType: "image/png", buffer: png });
+  await l("#agent-attachments img").waitFor();
+  for (const [i, prompt] of ["Nutze die Karte", "Prüfe auch externe Angaben", "Gibt es mehr?"].entries()) {
+    await l("#agent-input").fill(prompt);
+    await l("#agent-send").click();
+    await l(".proposal").nth(i).waitFor();
+    assert.deepEqual(calls[i].input.at(-1).content, [
+      { type: "input_image", detail: "high", image_url: "data:image/png;base64," + png.toString("base64") },
+      { type: "input_text", text: prompt },
+    ]);
+  }
+  assert.equal(await l(".user > strong").filter({ hasText: "Bild mitgesendet" }).count(), 3);
+  assert.equal(await l(".error").count(), 0);
+  assert.equal(await l(".answer").first().locator(".search-links, .search-note").count(), 0);
+  await l(".search-links summary").click();
+  assert.equal(await l(".search-links a").getAttribute("href"), source);
+  assert.match(await l(".search-note").textContent(), /zusätzliche Websuche/);
+  assert.doesNotMatch(calls[2].input.at(-2).content, /Belegte Quellen|example.org/);
+  await l(".answer").nth(1).locator("header button").click();
+  assert.equal(await l("#reader-body .search-links a").getAttribute("href"), source);
+  await l("#reader-close").click();
+  await l("#agent-close").click();
+  await page.keyboard.press("Control+s");
+  await l("#save-with-chats").check();
+  const file = await saveCopy(page);
+  assert.doesNotMatch(JSON.stringify(file), /Regionen\.png|data:image|javascript:|user@example/);
+  const turn = file.chatHistory.threads[0].turns[1];
+  assert.equal(turn.attachment, "image");
+  assert.deepEqual(turn.result.webSources, [source]);
+  assert.deepEqual(turn.result.citations, []);
+  await page.reload();
+  await l("#assistant").click();
+  await l(".proposal").nth(2).waitFor();
+  assert.equal(await l(".search-links a").getAttribute("href"), source);
+  assert.equal(await l(".user > strong").filter({ hasText: "Bild mitgesendet" }).count(), 3);
+});
+
 test("Word mit Grafik und Bild bleiben für Rückfragen verfügbar, Import erst nach Vorschau", async (t) => {
   const calls = [];
   const base = { code: "", scope: "Zentral", color: "", tasks: "", people: [] };
@@ -1514,15 +1593,43 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   await l("#agent-clear").click();
   await ask("Zweiter Auftrag");
   assert.equal(requests.at(-1).input.length, 2);
+  event("response.output_item.added", { item: { type: "function_call", name: "propose_variant" } });
+  await l("#agent-progress").filter({ hasText: "Variante wird erstellt" }).waitFor();
   event("response.function_call_arguments.delta", {
     delta: '{"name":"Variante","analysis":"Notiz","review":{"verdict":"Gute Idee',
   });
   await l(".live-answer").filter({ hasText: "Gute Idee" }).waitFor();
   assert.doesNotMatch(await l(".live-answer").textContent(), /verdict|Notiz/);
+  event("response.function_call_arguments.delta", {
+    delta: '"},"operations":[{"action":"move","id":"haus0","parent":"sg3"}]}',
+  });
+  assert.ok(await l("#agent-progress").isVisible());
+  assert.ok(await l("#agent-wait").isHidden());
+  assert.equal(await l(".proposal").count(), 0);
   await l("#chat-dock").click();
   await l("#show-chart").click();
   await l("#canvas").focus();
-  await complete("Gute Idee");
+  event("response.function_call_arguments.done");
+  await l("#agent-progress").filter({ hasText: "Vorschau wird vorbereitet" }).waitFor();
+  assert.doesNotMatch(await l(".live-answer").textContent(), /haus0|operations/);
+  event("response.completed", {
+    response: {
+      output: [
+        {
+          type: "function_call",
+          name: "propose_variant",
+          arguments: JSON.stringify({
+            name: "Variante",
+            analysis: "Notiz",
+            review: { verdict: "Gute Idee" },
+            operations: [{ action: "move", id: "haus0", parent: "sg3" }],
+          }),
+        },
+      ],
+    },
+  });
+  await l(".proposal").waitFor();
+  assert.ok(await l("#agent-progress").isHidden());
   assert.ok(await l("#canvas:focus").count());
   assert.ok(await l("#agent.docked").isVisible());
   await page.reload();
@@ -1540,7 +1647,10 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   assert.doesNotMatch(JSON.stringify(requests.at(-1).input), /Zweiter Auftrag/);
   event("response.output_text.delta", { delta: "Teilentwurf" });
   await l(".live-answer").waitFor();
+  event("response.output_item.added", { item: { type: "function_call", name: "import_organigram" } });
+  await l("#agent-progress").filter({ hasText: "Organigramm aus der Vorlage" }).waitFor();
   await l("#agent-stop").click();
+  assert.ok(await l("#agent-progress").isHidden());
   assert.equal(await l(".live-answer").count(), 0);
   assert.equal(await l("#agent-input").inputValue(), "Fortsetzung");
   await l("#agent-history").click();

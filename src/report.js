@@ -1,5 +1,6 @@
 import { marked } from "marked";
 import { icon } from "./icons.js";
+import { validSource } from "./model.js";
 
 function element(tag, parent, text) {
   const node = document.createElement(tag);
@@ -143,11 +144,12 @@ const reader = document.getElementById("reader");
 const page = document.getElementById("reader-body");
 const copy = document.getElementById("reader-copy");
 const save = document.getElementById("reader-save");
-function openReader(body, text, citations) {
+function openReader(body, text, citations, webSources) {
   page.replaceChildren(body.cloneNode(true));
   copy.textContent = "Kopieren";
   const urls = [...new Set(citations.map((c) => c.url))];
-  const sources = urls.length ? "\n\n## Quellen\n\n" + urls.join("\n") : "";
+  let sources = urls.length ? "\n\n## Quellen\n\n" + urls.join("\n") : "";
+  if (webSources.length) sources += "\n\n## In der Websuche aufgerufene Seiten\n\n" + webSources.join("\n");
   save.onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text + sources], { type: "text/markdown;charset=utf-8" }));
@@ -181,13 +183,43 @@ reader.onclick = (e) => {
   if (e.target === reader) reader.close();
 };
 
-export function renderReport(entry, text, citations) {
+export function renderReport(entry, { text, citations, researched, webSources = [] }, attachment) {
   const body = renderBody(text, citations);
+  const links = webSources.filter(
+    (url) => typeof url === "string" && url && validSource(url) && !citations.some((c) => c.url === url),
+  );
+  if (links.length) {
+    const details = element("details", body);
+    details.className = "search-links";
+    element("summary", details, "Aufgerufene Webseiten (" + links.length + ")");
+    element(
+      "p",
+      details,
+      "Diese Seiten wurden bei der Suche berücksichtigt. Sie sind einzelnen Aussagen nicht direkt zugeordnet.",
+    );
+    const list = element("ul", details);
+    for (const url of links) {
+      const source = new URL(url);
+      const a = element("a", element("li", list), source.hostname + source.pathname + source.search);
+      a.href = source.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+  } else if (researched && !citations.length) {
+    const note = element(
+      "p",
+      body,
+      attachment
+        ? "Die zusätzliche Websuche lieferte keine verlinkbaren Quellen. Prüfe externe Angaben separat."
+        : "Die Websuche lieferte keine verlinkbaren Quellen. Bitte prüfe externe Angaben vor der Übernahme.",
+    );
+    note.className = "search-note";
+  }
   const head = document.createElement("header");
   head.append(entry.querySelector("strong"));
   const button = element("button", head);
   button.type = "button";
   button.innerHTML = icon("fit") + "Leseansicht";
-  button.onclick = () => openReader(body, text, citations);
+  button.onclick = () => openReader(body, text, citations, links);
   entry.replaceChildren(head, body);
 }

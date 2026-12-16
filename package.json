@@ -1,6 +1,6 @@
 {
   "name": "orgado",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "scripts": {
     "test": "npm run build && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",

@@ -530,6 +530,20 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.report .search-links,
+.report .search-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #f5f7fb;
+  color: var(--muted);
+}
+.report .search-links summary {
+  color: var(--blue-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
 .report :is(h3, h4) {
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -752,6 +766,26 @@
 #agent-wait i:nth-child(3) {
   animation-delay: 0.28s;
 }
+#agent-progress {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: #f1f4fa;
+  color: var(--blue-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+#agent-progress::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--blue);
+}
 #agent-log .live-answer {
   font-size: 14px;
   line-height: 1.62;
@@ -772,6 +806,18 @@
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #agent-progress::after {
+    width: 40%;
+    animation: preview-progress 1.65s ease-in-out infinite;
+  }
+  @keyframes preview-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
   #agent-wait i {
     animation: thinking 1.15s ease-in-out infinite;
   }
@@ -2712,7 +2758,7 @@ td button {
             <button id="print" data-i="print">Drucken / PDF</button>
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
-            <div class="menu-label">OrgadO 0.5.1</div>
+            <div class="menu-label">OrgadO 0.5.2</div>
             <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
@@ -2938,6 +2984,9 @@ td button {
             <i></i><i></i><i></i>
           </div>
         </div>
+        <div id="agent-progress" role="status" aria-live="polite" data-i="org" hidden>
+          <span></span>
+        </div>
         <div id="agent-intro">
           <h3>Mit KI planen</h3>
           <p class="hint">
@@ -3156,7 +3205,7 @@ td button {
       </header>
       <div class="fields">
         <div>
-          <p class="hint">Installierte Version 0.5.1 · Windows x64</p>
+          <p class="hint">Installierte Version 0.5.2 · Windows x64</p>
           <h3 id="updates-status" role="status"></h3>
           <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
           <p id="updates-info"></p>
@@ -4484,7 +4533,13 @@ td button {
     const { result } = turn;
     const answer = { text: text(result.text), citations: result.citations.map(citation) };
     const clean = { stand, prompt: text(turn.prompt), result: answer };
+    if (["image", "file", "multiple"].includes(turn.attachment)) clean.attachment = turn.attachment;
     if (result.researched) answer.researched = true;
+    if (Array.isArray(result.webSources)) {
+      answer.webSources = [
+        ...new Set(result.webSources.filter((url) => typeof url === "string" && url && validSource(url)))
+      ];
+    }
     if (result.plan && turn.changes) {
       answer.imported = !!result.imported;
       answer.plan = planData(result.plan, answer.imported);
@@ -6667,11 +6722,12 @@ Please report this to https://github.com/markedjs/marked.`;
   var page = document.getElementById("reader-body");
   var copy = document.getElementById("reader-copy");
   var save = document.getElementById("reader-save");
-  function openReader(body, text2, citations) {
+  function openReader(body, text2, citations, webSources) {
     page.replaceChildren(body.cloneNode(true));
     copy.textContent = "Kopieren";
     const urls = [...new Set(citations.map((c) => c.url))];
-    const sources = urls.length ? "\n\n## Quellen\n\n" + urls.join("\n") : "";
+    let sources = urls.length ? "\n\n## Quellen\n\n" + urls.join("\n") : "";
+    if (webSources.length) sources += "\n\n## In der Websuche aufgerufene Seiten\n\n" + webSources.join("\n");
     save.onclick = () => {
       const a3 = document.createElement("a");
       a3.href = URL.createObjectURL(new Blob([text2 + sources], { type: "text/markdown;charset=utf-8" }));
@@ -6703,19 +6759,47 @@ Please report this to https://github.com/markedjs/marked.`;
   reader.onclick = (e) => {
     if (e.target === reader) reader.close();
   };
-  function renderReport(entry, text2, citations) {
+  function renderReport(entry, { text: text2, citations, researched, webSources = [] }, attachment) {
     const body = renderBody(text2, citations);
+    const links = webSources.filter(
+      (url) => typeof url === "string" && url && validSource(url) && !citations.some((c) => c.url === url)
+    );
+    if (links.length) {
+      const details = element("details", body);
+      details.className = "search-links";
+      element("summary", details, "Aufgerufene Webseiten (" + links.length + ")");
+      element(
+        "p",
+        details,
+        "Diese Seiten wurden bei der Suche berücksichtigt. Sie sind einzelnen Aussagen nicht direkt zugeordnet."
+      );
+      const list = element("ul", details);
+      for (const url of links) {
+        const source = new URL(url);
+        const a3 = element("a", element("li", list), source.hostname + source.pathname + source.search);
+        a3.href = source.href;
+        a3.target = "_blank";
+        a3.rel = "noopener noreferrer";
+      }
+    } else if (researched && !citations.length) {
+      const note = element(
+        "p",
+        body,
+        attachment ? "Die zusätzliche Websuche lieferte keine verlinkbaren Quellen. Prüfe externe Angaben separat." : "Die Websuche lieferte keine verlinkbaren Quellen. Bitte prüfe externe Angaben vor der Übernahme."
+      );
+      note.className = "search-note";
+    }
     const head = document.createElement("header");
     head.append(entry.querySelector("strong"));
     const button = element("button", head);
     button.type = "button";
     button.innerHTML = icon("fit") + "Leseansicht";
-    button.onclick = () => openReader(body, text2, citations);
+    button.onclick = () => openReader(body, text2, citations, links);
     entry.replaceChildren(head, body);
   }
 
   // src/chat-stream.js
-  async function receive(response, onDelta) {
+  async function receive(response, live) {
     if (!response.headers.get("content-type")?.includes("application/x-ndjson")) return response.json();
     let buffer = "";
     for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
@@ -6726,7 +6810,8 @@ Please report this to https://github.com/markedjs/marked.`;
         if (!line) continue;
         const event = JSON.parse(line);
         if (event.result) return event.result;
-        if (event.delta) onDelta(event.delta);
+        if (event.phase) live.progress(event.phase);
+        if (event.delta) live.append(event.delta);
       }
     }
     throw Error("Antwort abgebrochen");
@@ -6734,6 +6819,13 @@ Please report this to https://github.com/markedjs/marked.`;
   function liveAnswer(log, signal) {
     const area = document.getElementById("agent-scroll");
     const waiting = document.getElementById("agent-wait");
+    const progress = document.getElementById("agent-progress");
+    const labels = {
+      variant: "Variante wird erstellt …",
+      import: "Organigramm aus der Vorlage wird erstellt …",
+      draft: "Entwurf wird erstellt …",
+      preview: "Vorschau wird vorbereitet …"
+    };
     const entry = document.createElement("article");
     entry.className = "live-answer";
     entry.setAttribute("aria-hidden", "true");
@@ -6741,25 +6833,30 @@ Please report this to https://github.com/markedjs/marked.`;
     function paint() {
       timer2 = null;
       if (signal.aborted) return;
-      if (!entry.isConnected) {
-        waiting.hidden = true;
-        log.append(entry);
-      }
+      if (!entry.isConnected) log.append(entry);
       entry.replaceChildren(renderBody(text2, []));
       if (follow) area.scrollTop = area.scrollHeight;
     }
     function track() {
-      if (entry.isConnected && area.clientHeight)
-        follow = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
+      if (area.clientHeight) follow = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
     }
     area.addEventListener("scroll", track);
     function close() {
       clearTimeout(timer2);
       area.removeEventListener("scroll", track);
+      progress.hidden = true;
+      waiting.hidden = true;
       entry.remove();
     }
     signal.addEventListener("abort", close, { once: true });
     return {
+      progress(phase) {
+        if (signal.aborted || !Object.hasOwn(labels, phase)) return;
+        waiting.hidden = true;
+        progress.querySelector("span").textContent = labels[phase];
+        progress.hidden = false;
+        if (follow) area.scrollTop = area.scrollHeight;
+      },
       append(delta) {
         if (signal.aborted) return;
         text2 += delta;
@@ -7451,6 +7548,10 @@ Please report this to https://github.com/markedjs/marked.`;
 
   // src/agent.js
   var $7 = (id) => document.getElementById(id);
+  function userLabel(attachment) {
+    const label2 = { image: "Bild", file: "Datei", multiple: "Anhänge" }[attachment];
+    return label2 ? "Du · " + label2 + " mitgesendet" : "Du";
+  }
   function localCheck(stand) {
     const reports = /* @__PURE__ */ new Map(), free = [], empty = [];
     for (const u of stand.units) {
@@ -7729,13 +7830,7 @@ Please report this to https://github.com/markedjs/marked.`;
             end: result.text.length
           });
       }
-      renderReport(entry, result.text, result.citations);
-      if (!result.citations.length && result.researched)
-        message(
-          "Quellen fehlen",
-          "Keine verlinkten Belege erhalten. Angaben bitte vor der Übernahme prüfen.",
-          "error"
-        );
+      renderReport(entry, result, turn.attachment);
       if (result.plan) {
         if (allowPlan) {
           try {
@@ -7774,14 +7869,14 @@ Please report this to https://github.com/markedjs/marked.`;
           message("Lokaler Strukturcheck", turn.local, "local");
           continue;
         }
-        message("Du", turn.prompt, "user");
+        message(userLabel(turn.attachment), turn.prompt, "user");
         const entry = answer(turn, version, false);
         if (turn.stamp && turn.changes)
           (digest ??= fingerprint(version)).then((stamp) => {
             if (token !== restoreId || turn.stamp !== stamp || version !== JSON.stringify(current2())) return;
             try {
               previewPlan(entry, turn.result, version, turn);
-              entry.querySelector("details")?.remove();
+              entry.querySelector(":scope > details")?.remove();
             } catch {
             }
           });
@@ -7804,7 +7899,7 @@ Please report this to https://github.com/markedjs/marked.`;
       bottom();
       return entry;
     }
-    async function request(route, data, signal, onDelta) {
+    async function request(route, data, signal, live) {
       let response, result;
       try {
         response = await fetch("/api/" + route, {
@@ -7815,7 +7910,7 @@ Please report this to https://github.com/markedjs/marked.`;
           cache: "no-store",
           keepalive: route === "disconnect"
         });
-        result = await receive(response, onDelta);
+        result = await receive(response, live);
       } catch {
         throw Error("Lokaler KI-Dienst nicht erreichbar. Starte die App über den mitgelieferten Starter.");
       }
@@ -7950,9 +8045,13 @@ Please report this to https://github.com/markedjs/marked.`;
       const live = liveAnswer(log, active.signal);
       const stand = current2().name;
       input.value = "";
+      const names = attachments.names();
+      let attachment;
+      if (names.length > 1) attachment = "multiple";
+      else if (names.length) attachment = mimes[attached[0].kind].startsWith("image/") ? "image" : "file";
       const outgoing = message(
-        "Du",
-        content + (attached.length ? "\n📎 " + attachments.names().join(", ") : ""),
+        userLabel(attachment),
+        content + (attached.length ? "\n📎 " + names.join(", ") : ""),
         "user"
       );
       $7("agent-options").open = false;
@@ -7964,11 +8063,14 @@ Please report this to https://github.com/markedjs/marked.`;
           "chat",
           { messages, context, effort: effort.value, web: web.checked, attachments: attached },
           active.signal,
-          live.append
+          live
         );
         if (active.signal.aborted) return;
-        const turn = { prompt: content, stand, result };
-        if (result.plan) turn.stamp = await fingerprint(version);
+        const turn = { prompt: content, stand, result, attachment };
+        if (result.plan) {
+          live.progress("preview");
+          turn.stamp = await fingerprint(version);
+        }
         if (active.signal.aborted) return;
         progress = live.finish();
         answerEntry = answer(turn, version, version === JSON.stringify(current2()));

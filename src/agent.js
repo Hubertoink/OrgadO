@@ -7,7 +7,12 @@ import { renderReport } from "./report.js";
 import { layoutChart } from "./layout.js";
 import { attachFiles } from "./attachments.js";
 import { prepareVariant, prepareImport } from "./proposal.js";
+import { mimes } from "./media.js";
 const $ = (id) => document.getElementById(id);
+function userLabel(attachment) {
+  const label = { image: "Bild", file: "Datei", multiple: "Anhänge" }[attachment];
+  return label ? "Du · " + label + " mitgesendet" : "Du";
+}
 
 function localCheck(stand) {
   const reports = new Map(),
@@ -353,13 +358,7 @@ export function initAgent(current, variants, createVariant) {
           end: result.text.length,
         });
     }
-    renderReport(entry, result.text, result.citations);
-    if (!result.citations.length && result.researched)
-      message(
-        "Quellen fehlen",
-        "Keine verlinkten Belege erhalten. Angaben bitte vor der Übernahme prüfen.",
-        "error",
-      );
+    renderReport(entry, result, turn.attachment);
     if (result.plan) {
       if (allowPlan) {
         try {
@@ -400,14 +399,14 @@ export function initAgent(current, variants, createVariant) {
         message("Lokaler Strukturcheck", turn.local, "local");
         continue;
       }
-      message("Du", turn.prompt, "user");
+      message(userLabel(turn.attachment), turn.prompt, "user");
       const entry = answer(turn, version, false);
       if (turn.stamp && turn.changes)
         (digest ??= fingerprint(version)).then((stamp) => {
           if (token !== restoreId || turn.stamp !== stamp || version !== JSON.stringify(current())) return;
           try {
             previewPlan(entry, turn.result, version, turn);
-            entry.querySelector("details")?.remove();
+            entry.querySelector(":scope > details")?.remove();
           } catch {}
         });
     }
@@ -430,7 +429,7 @@ export function initAgent(current, variants, createVariant) {
     bottom();
     return entry;
   }
-  async function request(route, data, signal, onDelta) {
+  async function request(route, data, signal, live) {
     let response, result;
     try {
       response = await fetch("/api/" + route, {
@@ -441,7 +440,7 @@ export function initAgent(current, variants, createVariant) {
         cache: "no-store",
         keepalive: route === "disconnect",
       });
-      result = await receive(response, onDelta);
+      result = await receive(response, live);
     } catch {
       throw Error("Lokaler KI-Dienst nicht erreichbar. Starte die App über den mitgelieferten Starter.");
     }
@@ -589,9 +588,13 @@ export function initAgent(current, variants, createVariant) {
     const live = liveAnswer(log, active.signal);
     const stand = current().name;
     input.value = "";
+    const names = attachments.names();
+    let attachment;
+    if (names.length > 1) attachment = "multiple";
+    else if (names.length) attachment = mimes[attached[0].kind].startsWith("image/") ? "image" : "file";
     const outgoing = message(
-      "Du",
-      content + (attached.length ? "\n📎 " + attachments.names().join(", ") : ""),
+      userLabel(attachment),
+      content + (attached.length ? "\n📎 " + names.join(", ") : ""),
       "user",
     );
     $("agent-options").open = false;
@@ -603,11 +606,14 @@ export function initAgent(current, variants, createVariant) {
         "chat",
         { messages, context, effort: effort.value, web: web.checked, attachments: attached },
         active.signal,
-        live.append,
+        live,
       );
       if (active.signal.aborted) return;
-      const turn = { prompt: content, stand, result };
-      if (result.plan) turn.stamp = await fingerprint(version);
+      const turn = { prompt: content, stand, result, attachment };
+      if (result.plan) {
+        live.progress("preview");
+        turn.stamp = await fingerprint(version);
+      }
       if (active.signal.aborted) return;
       progress = live.finish();
       answerEntry = answer(turn, version, version === JSON.stringify(current()));

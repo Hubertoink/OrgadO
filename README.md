@@ -112,7 +112,9 @@ Mit **KI-Assistent rechts andocken** in der Kopfzeile des Chats bleibt das Organ
 
 Mit **Chat vergrößern** wechselst du zur vollen Fensterbreite und wieder zurück. Ziehe den linken Rand oder nutze dort die Pfeiltasten, um die Breite zu ändern. Ein Doppelklick setzt die Breite zurück. OrgadO merkt sich die Ansicht auf diesem Gerät. Gespräch und Verlauf verwenden eine feste Schriftgröße von 14 px.
 
-Die drei Punkte zeigen die Wartezeit bis zur ersten Textausgabe. Während die Antwort eintrifft, baut sich der Text abschnittsweise auf. Du kannst im Chat nach oben scrollen, um frühere Passagen zu lesen, oder mit **Stoppen** die Anfrage abbrechen. Varianten lassen sich erst nach der Prüfung des vollständigen Entwurfs übernehmen.
+Die drei Punkte zeigen an, dass die Antwort noch läuft. Während OrgadO eine Variante erstellt oder eine Vorlage übernimmt, zeigt ein animierter Balken über dem Eingabefeld den aktuellen Arbeitsschritt. Er bleibt sichtbar, wenn du zum Lesen nach oben scrollst. Mit **Stoppen** kannst du die Anfrage abbrechen. Varianten lassen sich erst nach der Prüfung des vollständigen Entwurfs übernehmen.
+
+**Bild mitgesendet** kennzeichnet Nachrichten, bei denen OrgadO ein Bild an die KI geschickt hat. Im Verlauf bleibt die Art des Anhangs erhalten. Für einen späteren Zugriff auf das Original musst du es erneut anhängen. Direkte Webbelege stehen an der jeweiligen Textstelle. Unter **Aufgerufene Webseiten** findest du weitere Seiten aus der Websuche, die keiner einzelnen Aussage zugeordnet sind. Ein Hinweis auf fehlende Weblinks betrifft nur externe Angaben.
 
 Das Schließen des Assistenten, der Wechsel zwischen Vergleich und Organigramm, die Auswahl einer anderen Variante und das Rückgängigmachen von Änderungen lassen das Gespräch bestehen. **Neuer Chat** beginnt ein weiteres Gespräch. Beim Öffnen eines anderen Projekts beginnt ebenfalls ein neuer Chat. Unter **Verlauf** lassen sich ältere Gespräche öffnen, fortsetzen und mit dem Papierkorb und einer zweiten Bestätigung löschen.
 
