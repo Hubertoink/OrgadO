@@ -5,10 +5,10 @@ const path = require("node:path");
 function connectionStore(directory, safeStorage, agent) {
   const file = path.join(directory, "KI-Verbindung.bin");
   let active;
-  async function write({ key, model }) {
+  async function write({ key, model, proxy }) {
     if (process.platform !== "win32" || !(await safeStorage.isAsyncEncryptionAvailable()))
       throw Error("Verschlüsselung nicht verfügbar");
-    const bytes = await safeStorage.encryptStringAsync(JSON.stringify({ version: 1, key, model }));
+    const bytes = await safeStorage.encryptStringAsync(JSON.stringify({ version: 1, key, model, proxy }));
     try {
       await fs.writeFile(file + ".tmp", bytes, { flush: true });
       await fs.rename(file + ".tmp", file);

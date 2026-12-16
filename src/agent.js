@@ -158,6 +158,9 @@ export function initAgent(current, variants, choose, applyProposal) {
     $("agent-connect").textContent = session ? "Änderungen übernehmen" : "Prüfen und verbinden";
     $("agent-setup").disabled = initializing;
     $("agent-key").disabled =
+      $("agent-route").disabled =
+      $("agent-proxy").disabled =
+      $("agent-network-test").disabled =
       $("agent-model").disabled =
       $("agent-remember").disabled =
         !app || initializing || !!controller;
@@ -407,6 +410,16 @@ export function initAgent(current, variants, choose, applyProposal) {
       "Für den KI-Chat öffne OrgadO über den App-Starter. In der HTML-Einzeldatei ist der lokale Strukturcheck verfügbar.";
     $("agent-key").disabled = $("agent-model").disabled = true;
   }
+  $("agent-network-test").onclick = async () => {
+    if (controller || initializing) return;
+    const active = (controller = new AbortController());
+    update();
+    try {
+      await connection.testNetwork();
+    } finally {
+      if (controller === active) stop();
+    }
+  };
   config.onsubmit = async (e) => {
     e.preventDefault();
     if (!app || controller || initializing) return;
@@ -417,7 +430,11 @@ export function initAgent(current, variants, choose, applyProposal) {
     $("agent-feedback").textContent = "Modellzugriff wird geprüft …";
     update();
     try {
-      const next = await request("connect", { model: $("agent-model").value.trim(), key }, active.signal);
+      const next = await request(
+        "connect",
+        { model: $("agent-model").value.trim(), key, proxy: connection.proxy() },
+        active.signal,
+      );
       if (active.signal.aborted) return;
       session = next;
       if (!(await connection.connected(next, persist))) return;

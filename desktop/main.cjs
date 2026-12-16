@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, shell, safeStorage } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell, safeStorage, session } = require("electron");
 const { connectionStore } = require("./connection.cjs");
 const { updateService } = require("./updates.cjs");
 const fs = require("node:fs");
@@ -30,13 +30,16 @@ else {
 async function start() {
   const { appServer } = await import("../scripts/serve.mjs");
   const { validate } = await import("../src/model.js");
-  server = appServer();
+  const { aiNetwork } = await import("../scripts/ai-network.mjs");
+  const network = aiNetwork(session);
+  server = appServer(network.request);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = "http://127.0.0.1:" + server.address().port + "/";
   const file = path.join(app.getPath("userData"), "Arbeitsstand.json");
   const trusted = (event) =>
     event.senderFrame === win.webContents.mainFrame && event.senderFrame.url === address;
+  ipcMain.handle("ai:test-network", (event, proxy) => (trusted(event) ? network.test(proxy) : { ok: false }));
   const connection = connectionStore(app.getPath("userData"), safeStorage, server.agent);
   const updates =
     app.isPackaged && process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_FILE

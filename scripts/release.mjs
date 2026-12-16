@@ -21,6 +21,7 @@ const files = [
   "src/proposal.js",
   "scripts/launch.mjs",
   "scripts/agent.mjs",
+  "scripts/ai-network.mjs",
   "scripts/serve.mjs",
   "public/manifest.webmanifest",
   "public/sw.js",

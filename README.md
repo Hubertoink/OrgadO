@@ -112,7 +112,13 @@ Klappe **Automatisch** auf, um die Websuche auszuschalten, die Analysetiefe zu �
 
 ### Verbindung und Einstellungen
 
-In der **Windows-App** ist **Auf diesem PC angemeldet bleiben** vorausgewählt. Nach erfolgreicher Prüfung speichert OrgadO Schlüssel und Modell verschlüsselt in `%APPDATA%\OrgadO\KI-Verbindung.bin`. Beim nächsten Start lädt die App diese Verbindung lokal, ohne eine Anfrage an OpenAI zu schicken. Die Speicherung bleibt beim Wechsel der EXE unter demselben Windows-Konto und im selben App-Profil erhalten. [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) nutzt den Schutz des Windows-Benutzerkontos. Wer unter diesem Konto arbeitet, kann die KI verwenden.
+Die Windows-App verwendet für die KI eine eigene Electron-Sitzung und standardmäßig die Proxy-Einstellungen von Windows. Das gilt auch für bereits gespeicherte Verbindungen. Der separate Node.js-Webstarter verwendet weiterhin seine eigene Netzwerkverbindung.
+
+Bei Verbindungsproblemen öffne **KI-Assistent → Einstellungen → Netzwerk und Proxy → Netzwerk testen**. Der Test fragt die Modellliste bei `api.openai.com` ohne API-Schlüssel, Chat oder Projektdaten ab. Die erwartete Antwort auf eine Anfrage ohne Schlüssel bestätigt die Erreichbarkeit. Prüfe danach mit **Prüfen und verbinden** den Modellzugriff. Der Test zeigt die von Windows ermittelte Route. `DIRECT` bedeutet, dass dafür kein Proxy vorgesehen ist.
+
+Falls die IT eine feste Proxy-Adresse vorgegeben hat, wähle **Firmenproxy manuell eintragen**. HTTP, HTTPS, SOCKS4 und SOCKS5 sind möglich. Trage keine Anmeldedaten ein. Die Zertifikatsprüfung bleibt aktiv. Bei einer Sperre oder Zertifikatsfehlern kann die IT die Freigabe und Zertifikatskette für `api.openai.com` prüfen. Projekte, SVG-Exporte und KI-Verläufe enthalten keine Proxy-Einstellungen.
+
+In der **Windows-App** ist **Auf diesem PC angemeldet bleiben** vorausgewählt. Nach erfolgreicher Prüfung speichert OrgadO Schlüssel, Modell und gegebenenfalls Proxy-Adresse verschlüsselt in `%APPDATA%\OrgadO\KI-Verbindung.bin`. Beim nächsten Start lädt die App diese Verbindung lokal, ohne eine Anfrage an OpenAI zu schicken. Die Speicherung bleibt beim Wechsel der EXE unter demselben Windows-Konto und im selben App-Profil erhalten. [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) nutzt den Schutz des Windows-Benutzerkontos. Wer unter diesem Konto arbeitet, kann die KI verwenden.
 
 - In den KI-Einstellungen lässt du zum Modellwechsel das Schlüsselfeld leer. Ein neuer Schlüssel ersetzt den gespeicherten erst nach erfolgreicher Prüfung.
 - **Verbindung löschen** entfernt den gespeicherten Zugang und trennt die aktive Sitzung. Projekte und Gespräche bleiben erhalten. Einen Schlüssel beim Anbieter zu widerrufen ist ein separater Schritt.

@@ -15,9 +15,12 @@ for (const restart of [false, true]) {
     timeout: 18000,
   });
   try {
-    await app.evaluate(() => {
+    await app.evaluate(({ session }) => {
       globalThis.apiCalls = 0;
-      globalThis.fetch = async (url, opts) => {
+      const net = session.fromPartition("orgado-ai-network");
+      net.fetch = async (url, opts) => {
+        if (url.endsWith("/v1/models") && !opts.headers && !opts.body)
+          return Response.json({ error: { message: "Missing credentials" } }, { status: 401 });
         globalThis.apiCalls++;
         if (opts.headers.Authorization !== "Bearer sk-orgado-fixture")
           return Response.json({}, { status: 401 });
@@ -75,6 +78,16 @@ for (const restart of [false, true]) {
       await page.locator("#agent-check").click();
       assert.match(await readFile(join(profile, "Chatverlauf.json"), "utf8"), /Jugendförderung/);
       await l("setup").click();
+      await l("network").locator("summary").click();
+      assert.equal(await l("route").inputValue(), "system");
+      await l("route").selectOption("manual");
+      await l("proxy").fill("http://user:pass@proxy.example.org:8080");
+      await l("network-test").click();
+      await l("network-result").filter({ hasText: "ohne Anmeldedaten" }).waitFor();
+      await l("proxy").fill("http://proxy.example.org:8080");
+      await l("network-test").click();
+      await l("network-result").filter({ hasText: "OpenAI ist erreichbar" }).waitFor();
+      assert.match(await l("network-result").innerText(), /PROXY proxy.example.org:8080/);
       assert.equal(await l("remember").isChecked(), true);
       await l("key").fill("sk-orgado-fixture");
       await l("connect").click();
@@ -116,6 +129,8 @@ for (const restart of [false, true]) {
       assert.equal(await app.evaluate(() => globalThis.apiCalls), 0);
       assert.equal(await l("model").inputValue(), "gpt-6.3-astra");
       assert.equal(await l("key").inputValue(), "");
+      assert.equal(await l("route").inputValue(), "manual");
+      assert.equal(await l("proxy").inputValue(), "http://proxy.example.org:8080");
       assert.equal(await l("effort").inputValue(), "xhigh");
       assert.equal(await l("web").isChecked(), false);
       await l("input").fill("Test");

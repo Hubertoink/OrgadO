@@ -286,6 +286,22 @@
             maxlength="512"
             placeholder="sk-…"
         /></label>
+        <details id="agent-network" hidden>
+          <summary>Netzwerk und Proxy</summary>
+          <label class="field">KI-Verbindung
+            <select id="agent-route">
+              <option value="system">Windows-Systemeinstellungen</option>
+              <option value="manual">Firmenproxy manuell eintragen</option>
+            </select>
+          </label>
+          <label class="field" id="agent-proxy-field" hidden>Proxy-Adresse der IT
+            <input id="agent-proxy" maxlength="512" placeholder="http://proxy.example.org:8080"
+              autocomplete="off" spellcheck="false" />
+          </label>
+          <p class="hint" id="agent-route-hint"></p>
+          <button type="button" class="btn" id="agent-network-test">Netzwerk testen</button>
+          <p class="hint" id="agent-network-result" role="status"></p>
+        </details>
         <div class="agent-toggles" id="agent-save-option" hidden>
           <label><input id="agent-remember" type="checkbox" checked />Auf diesem PC angemeldet bleiben</label>
         </div>

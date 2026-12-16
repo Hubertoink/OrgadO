@@ -244,6 +244,18 @@
 #agent-config .inline {
   flex-wrap: wrap;
 }
+#agent-network {
+  border-block: 1px solid var(--line);
+  padding-block: 10px;
+}
+#agent-network > :not(summary) {
+  margin-top: 10px;
+}
+#agent-network-result {
+  overflow-wrap: anywhere;
+}
+#agent-network-result[data-ok="true"] { color: #176449; }
+#agent-network-result[data-ok="false"] { color: #963638; }
 #agent-storage {
   margin-top: -6px;
 }

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("orgadoDesktop", {
   onUpdate: (callback) => {
     ipcRenderer.on("update:state", (_event, state) => callback(state));
   },
+  testNetwork: (proxy) => ipcRenderer.invoke("ai:test-network", proxy),
   connection: (action, id) => ipcRenderer.invoke("ai:connection", action, id),
   chats: (data) => ipcRenderer.sendSync("chats:data", data),
   load: () => ipcRenderer.sendSync("project:data"),

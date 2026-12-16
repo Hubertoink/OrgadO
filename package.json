@@ -1,6 +1,6 @@
 {
   "name": "orgado",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "scripts": {
     "test": "npm run build && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",
@@ -51,6 +51,7 @@
       "src/proposal.js",
       "scripts/serve.mjs",
       "scripts/agent.mjs",
+      "scripts/ai-network.mjs",
       "public/**/*",
       "OrgadO.html"
     ],

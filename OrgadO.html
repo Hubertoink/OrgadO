@@ -258,6 +258,22 @@
 #agent-config .inline {
   flex-wrap: wrap;
 }
+#agent-network {
+  border-block: 1px solid var(--line);
+  padding-block: 10px;
+}
+#agent-network > :not(summary) {
+  margin-top: 10px;
+}
+#agent-network-result {
+  overflow-wrap: anywhere;
+}
+#agent-network-result[data-ok=true] {
+  color: #176449;
+}
+#agent-network-result[data-ok=false] {
+  color: #963638;
+}
 #agent-storage {
   margin-top: -6px;
 }
@@ -3048,7 +3064,7 @@ td button {
             <button id="print" data-i="print">Drucken / PDF</button>
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
-            <div class="menu-label">OrgadO 0.5.5</div>
+            <div class="menu-label">OrgadO 0.5.6</div>
             <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
@@ -3228,6 +3244,22 @@ td button {
             maxlength="512"
             placeholder="sk-…"
         /></label>
+        <details id="agent-network" hidden>
+          <summary>Netzwerk und Proxy</summary>
+          <label class="field">KI-Verbindung
+            <select id="agent-route">
+              <option value="system">Windows-Systemeinstellungen</option>
+              <option value="manual">Firmenproxy manuell eintragen</option>
+            </select>
+          </label>
+          <label class="field" id="agent-proxy-field" hidden>Proxy-Adresse der IT
+            <input id="agent-proxy" maxlength="512" placeholder="http://proxy.example.org:8080"
+              autocomplete="off" spellcheck="false" />
+          </label>
+          <p class="hint" id="agent-route-hint"></p>
+          <button type="button" class="btn" id="agent-network-test">Netzwerk testen</button>
+          <p class="hint" id="agent-network-result" role="status"></p>
+        </details>
         <div class="agent-toggles" id="agent-save-option" hidden>
           <label><input id="agent-remember" type="checkbox" checked />Auf diesem PC angemeldet bleiben</label>
         </div>
@@ -3508,7 +3540,7 @@ td button {
       </header>
       <div class="fields">
         <div>
-          <p class="hint">Installierte Version 0.5.5 · Windows x64</p>
+          <p class="hint">Installierte Version 0.5.6 · Windows x64</p>
           <h3 id="updates-status" role="status"></h3>
           <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
           <p id="updates-info"></p>
@@ -4747,6 +4779,31 @@ td button {
     const remember = $3("agent-remember");
     const model = $3("agent-model");
     const prefs = archive.preferences();
+    const route = $3("agent-route"), address = $3("agent-proxy"), result = $3("agent-network-result");
+    $3("agent-network").hidden = !desktop3?.testNetwork;
+    const proxy = () => route.value === "manual" ? address.value.trim() : null;
+    function refreshRoute() {
+      const manual = route.value === "manual";
+      $3("agent-proxy-field").hidden = !manual;
+      $3("agent-route-hint").textContent = manual ? "Nur einen von der IT freigegebenen Proxy ohne Anmeldedaten eintragen. Die Einstellung gilt nach erfolgreicher Verbindung für die KI." : "OrgadO nutzt die Proxy-Einstellungen von Windows. Der Test sendet weder den API-Schlüssel noch Projektdaten.";
+      result.textContent = "";
+      delete result.dataset.ok;
+    }
+    route.onchange = refreshRoute;
+    address.oninput = refreshRoute;
+    refreshRoute();
+    async function testNetwork() {
+      result.textContent = "Erreichbarkeit von api.openai.com wird geprüft …";
+      delete result.dataset.ok;
+      try {
+        const data = await desktop3.testNetwork(proxy());
+        result.dataset.ok = String(data.ok);
+        result.textContent = [data.message, data.route && "Netzwerkweg · " + data.route].filter(Boolean).join(" ");
+      } catch {
+        result.textContent = "Der Netzwerktest konnte nicht gestartet werden.";
+        result.dataset.ok = "false";
+      }
+    }
     let saved = false;
     if ([...model.options].some((option) => option.value === prefs.model)) model.value = prefs.model;
     remember.checked = prefs.remember !== false;
@@ -4787,25 +4844,28 @@ td button {
             body: JSON.stringify({ session }),
             cache: "no-store"
           });
-          const result2 = await response.json();
-          if (response.ok && result2.session === session && result2.model) return result2;
+          const result3 = await response.json();
+          if (response.ok && result3.session === session && result3.model) return result3;
           tab(null);
         } catch {
         }
         return null;
       }
-      const result = await vault("restore");
-      saved = !!result.session || !result.ok;
-      if (!result.ok)
+      const result2 = await vault("restore");
+      saved = !!result2.session || !result2.ok;
+      if (!result2.ok)
         warning2(
           "Gespeicherte KI-Verbindung nicht lesbar. Bitte erneut einrichten oder in den Einstellungen löschen."
         );
-      if (result.session) {
-        model.value = result.session.model;
+      if (result2.session) {
+        model.value = result2.session.model;
+        route.value = result2.session.proxy ? "manual" : "system";
+        address.value = result2.session.proxy || "";
+        refreshRoute();
         remember.checked = true;
       }
       hint();
-      return result.session || null;
+      return result2.session || null;
     }
     async function forget() {
       if (desktop3 && saved && !(await vault("forget")).ok) {
@@ -4824,8 +4884,8 @@ td button {
       if (!desktop3) tab(session.session);
       else if (!persist2) return forget();
       else {
-        const result = await vault("save", session.session);
-        if (!result.ok) {
+        const result2 = await vault("save", session.session);
+        if (!result2.ok) {
           warning2(
             "Verbunden, aber die neue Verbindung konnte nicht verschlüsselt gespeichert werden. " + (saved ? "Die bisherige Speicherung bleibt bestehen." : "Der Schlüssel gilt nur für diese Sitzung.")
           );
@@ -4836,7 +4896,7 @@ td button {
       }
       return true;
     }
-    return { restore, connected, forget, saved: () => saved };
+    return { restore, connected, forget, proxy, testNetwork, saved: () => saved };
   }
 
   // src/proposal.js
@@ -8689,7 +8749,7 @@ Please report this to https://github.com/markedjs/marked.`;
       $8("agent-disconnect").textContent = connection.saved() ? "Verbindung löschen" : "Trennen";
       $8("agent-connect").textContent = session ? "Änderungen übernehmen" : "Prüfen und verbinden";
       $8("agent-setup").disabled = initializing;
-      $8("agent-key").disabled = $8("agent-model").disabled = $8("agent-remember").disabled = !app || initializing || !!controller;
+      $8("agent-key").disabled = $8("agent-route").disabled = $8("agent-proxy").disabled = $8("agent-network-test").disabled = $8("agent-model").disabled = $8("agent-remember").disabled = !app || initializing || !!controller;
       $8("agent-intro").hidden = !!session;
       $8("agent-compose").hidden = !session;
       $8("agent-key").required = !session;
@@ -8898,6 +8958,16 @@ Please report this to https://github.com/markedjs/marked.`;
       $8("agent-how").textContent = "Für den KI-Chat öffne OrgadO über den App-Starter. In der HTML-Einzeldatei ist der lokale Strukturcheck verfügbar.";
       $8("agent-key").disabled = $8("agent-model").disabled = true;
     }
+    $8("agent-network-test").onclick = async () => {
+      if (controller || initializing) return;
+      const active = controller = new AbortController();
+      update();
+      try {
+        await connection.testNetwork();
+      } finally {
+        if (controller === active) stop();
+      }
+    };
     config.onsubmit = async (e) => {
       e.preventDefault();
       if (!app || controller || initializing) return;
@@ -8908,7 +8978,11 @@ Please report this to https://github.com/markedjs/marked.`;
       $8("agent-feedback").textContent = "Modellzugriff wird geprüft …";
       update();
       try {
-        const next = await request("connect", { model: $8("agent-model").value.trim(), key: key2 }, active.signal);
+        const next = await request(
+          "connect",
+          { model: $8("agent-model").value.trim(), key: key2, proxy: connection.proxy() },
+          active.signal
+        );
         if (active.signal.aborted) return;
         session = next;
         if (!await connection.connected(next, persist2)) return;

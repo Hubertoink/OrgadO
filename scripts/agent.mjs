@@ -1,3 +1,4 @@
+import { networkMessage, proxyAddress, responseProblem } from "./ai-network.mjs";
 import { detect, mimes, maxBytes, maxParts } from "../src/media.js";
 import { variantTool, importTool } from "../src/proposal.js";
 import { validSource } from "../src/model.js";
@@ -216,14 +217,15 @@ const validConnection = (model, key) =>
   typeof key === "string" &&
   /^\S{8,512}$/.test(key);
 
-export function agentHandler(request = (...args) => fetch(...args)) {
+export function agentHandler(request = (url, options) => fetch(url, options)) {
   // Only opaque IDs leave the local server. Saved desktop credentials are managed via trusted IPC.
   const sessions = new Map();
-  function startSession({ key, model }, saved = false) {
+  function startSession({ key, model, proxy }, saved = false) {
     if (!validConnection(model, key)) throw Error("Ungültige KI-Verbindung");
     const session = randomUUID();
-    sessions.set(session, { key, model, used: Date.now(), saved });
-    return { session, model };
+    proxy = proxyAddress(proxy);
+    sessions.set(session, { key, model, proxy, used: Date.now(), saved });
+    return { session, model, proxy };
   }
   function prune() {
     for (const [id, session] of sessions)
@@ -338,15 +340,18 @@ export function agentHandler(request = (...args) => fetch(...args)) {
       options.body = JSON.stringify(payload);
     }
     try {
+      const proxy = connecting ? proxyAddress(data.proxy) : session.proxy;
       const response = await request(
         "https://api.openai.com/v1/" + (connecting ? "models/" + model : "responses"),
         options,
+        proxy,
       );
+      const problem = responseProblem(response);
+      if (problem) return reply(res, response.status === 403 ? 403 : 502, { error: problem });
       if (!response.ok) {
         const error =
           {
             401: "Der API-Schlüssel wurde abgelehnt.",
-            403: "Kein Zugriff auf das Modell. Bitte Berechtigungen prüfen.",
             404: "Modell nicht verfügbar. Bitte den Modellnamen prüfen.",
             429: "Anfragelimit erreicht. Bitte API-Guthaben prüfen oder später erneut versuchen.",
             400: "Das Modell oder die Anfrage wird nicht unterstützt. Bitte Modell und Kontext prüfen.",
@@ -360,7 +365,7 @@ export function agentHandler(request = (...args) => fetch(...args)) {
         if (result.id !== model)
           return reply(res, 502, { error: "Das gewählte Modell konnte nicht bestätigt werden." });
         sessions.delete(id);
-        return reply(res, 200, startSession({ key, model }));
+        return reply(res, 200, startSession({ key, model, proxy }));
       }
       const answer = readAnswer(result);
       const output = result.output || [];
@@ -419,12 +424,12 @@ export function agentHandler(request = (...args) => fetch(...args)) {
       }
       if (consulted.size) answer.webSources = [...consulted];
       return reply(res, 200, answer);
-    } catch {
+    } catch (error) {
       if (!res.destroyed)
         reply(res, 502, {
           error: res.headersSent
             ? "Antwort unterbrochen. Bitte erneut versuchen."
-            : "Keine Verbindung zu OpenAI. Bitte Internetzugang prüfen oder erneut versuchen.",
+            : networkMessage(error),
         });
     }
   }

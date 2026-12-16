@@ -6,6 +6,37 @@ export function connectionSettings(archive) {
   const remember = $("agent-remember");
   const model = $("agent-model");
   const prefs = archive.preferences();
+  const route = $("agent-route"),
+    address = $("agent-proxy"),
+    result = $("agent-network-result");
+  $("agent-network").hidden = !desktop?.testNetwork;
+  const proxy = () => (route.value === "manual" ? address.value.trim() : null);
+  function refreshRoute() {
+    const manual = route.value === "manual";
+    $("agent-proxy-field").hidden = !manual;
+    $("agent-route-hint").textContent = manual
+      ? "Nur einen von der IT freigegebenen Proxy ohne Anmeldedaten eintragen. Die Einstellung gilt nach erfolgreicher Verbindung für die KI."
+      : "OrgadO nutzt die Proxy-Einstellungen von Windows. Der Test sendet weder den API-Schlüssel noch Projektdaten.";
+    result.textContent = "";
+    delete result.dataset.ok;
+  }
+  route.onchange = refreshRoute;
+  address.oninput = refreshRoute;
+  refreshRoute();
+  async function testNetwork() {
+    result.textContent = "Erreichbarkeit von api.openai.com wird geprüft …";
+    delete result.dataset.ok;
+    try {
+      const data = await desktop.testNetwork(proxy());
+      result.dataset.ok = String(data.ok);
+      result.textContent = [data.message, data.route && "Netzwerkweg · " + data.route]
+        .filter(Boolean)
+        .join(" ");
+    } catch {
+      result.textContent = "Der Netzwerktest konnte nicht gestartet werden.";
+      result.dataset.ok = "false";
+    }
+  }
   let saved = false;
   if ([...model.options].some((option) => option.value === prefs.model)) model.value = prefs.model;
   remember.checked = prefs.remember !== false;
@@ -63,6 +94,9 @@ export function connectionSettings(archive) {
       );
     if (result.session) {
       model.value = result.session.model;
+      route.value = result.session.proxy ? "manual" : "system";
+      address.value = result.session.proxy || "";
+      refreshRoute();
       remember.checked = true;
     }
     hint();
@@ -100,5 +134,5 @@ export function connectionSettings(archive) {
     }
     return true;
   }
-  return { restore, connected, forget, saved: () => saved };
+  return { restore, connected, forget, proxy, testNetwork, saved: () => saved };
 }
