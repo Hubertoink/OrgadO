@@ -222,4 +222,5 @@ export function renderReport(entry, { text, citations, researched, webSources = 
   button.innerHTML = icon("fit") + "Leseansicht";
   button.onclick = () => openReader(body, text, citations, links);
   entry.replaceChildren(head, body);
+  return body;
 }

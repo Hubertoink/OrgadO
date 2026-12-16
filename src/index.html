@@ -229,6 +229,7 @@
         </header>
         <div id="reader-body" tabindex="0"></div>
         <footer class="modalfoot">
+          <button type="button" class="btn" id="reader-replies" hidden></button>
           <button type="button" id="reader-copy" class="btn">Kopieren</button>
           <button type="button" id="reader-save" class="btn primary" data-i="save">
             Als Markdown speichern
@@ -388,6 +389,11 @@
             ausgeschalteten Personenfeldern. Zum Beenden entfernen.</span
           >
           <span id="agent-file-error" class="hint" role="status"></span>
+          <details id="reply-summary" hidden>
+            <summary></summary>
+            <div id="reply-preview"></div>
+          </details>
+          <span id="reply-limit" role="alert" hidden>Bitte kürze die Antworten oder die Nachricht auf insgesamt 30.000 Zeichen.</span>
           <textarea
             id="agent-input"
             aria-label="Frage an den KI-Assistenten"
@@ -406,7 +412,7 @@
               Anhängen
             </button>
             <span class="hint">Umschalt + Enter für Umbruch</span>
-            <button type="submit" class="btn primary" id="agent-send" data-i="send">Senden</button>
+            <button type="submit" class="btn primary" id="agent-send" data-i="send"><span>Senden</span></button>
             <button type="button" class="btn" id="agent-stop" hidden>Stoppen</button>
           </div>
         </form>

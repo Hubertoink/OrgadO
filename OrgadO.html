@@ -581,6 +581,85 @@
   color: var(--blue);
   font-weight: 650;
 }
+.reply-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 8px;
+  cursor: pointer;
+  background: #f5f7fb;
+  padding: 8px 6px 8px 12px;
+  border-left: 2px solid #c2cce0;
+  transition: background-color 140ms, border-color 140ms;
+}
+.reply-line:hover,
+.reply-line:focus-within,
+[data-question]:has(textarea:not([hidden])) .reply-line {
+  background: #edf1fa;
+  border-color: var(--blue);
+}
+.reply-line > span {
+  align-self: center;
+}
+.reply-line > span > p:last-child {
+  margin-bottom: 0;
+}
+.reply-toggle {
+  width: 32px;
+  height: 32px;
+  color: var(--blue-dark);
+}
+.reply-toggle .icon {
+  width: 16px;
+}
+.report [data-question].answered .reply-line {
+  border-color: #27856b;
+  background: #eff8f5;
+}
+.answered .reply-toggle {
+  color: #176f57;
+}
+.report [data-question] textarea {
+  display: block;
+  min-height: 66px;
+  margin-top: 5px;
+  scroll-margin-block: 12px;
+}
+#reply-summary {
+  padding: 0;
+  background: #eff8f5;
+  border: none;
+  border-left: 3px solid #27856b;
+}
+#reply-summary summary {
+  color: #165f4c;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+#reply-preview {
+  max-height: 18dvh;
+  overflow: auto;
+  padding: 0 12px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#reply-limit {
+  color: #963d35;
+  font-size: 13px;
+}
+#reader-replies {
+  margin-right: auto;
+  color: #165f4c;
+  background: #eff8f5;
+}
+@container chat (max-width: 520px) {
+  #agent-compose:has(#reply-summary:not([hidden])) .agent-bar .hint {
+    display: none;
+  }
+  #agent-compose .agent-bar .btn {
+    padding-inline: 8px;
+  }
+}
 .report blockquote {
   border-left: 3px solid var(--blue);
   padding: 10px 16px;
@@ -2758,7 +2837,7 @@ td button {
             <button id="print" data-i="print">Drucken / PDF</button>
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
-            <div class="menu-label">OrgadO 0.5.2</div>
+            <div class="menu-label">OrgadO 0.5.3</div>
             <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
@@ -2881,6 +2960,7 @@ td button {
         </header>
         <div id="reader-body" tabindex="0"></div>
         <footer class="modalfoot">
+          <button type="button" class="btn" id="reader-replies" hidden></button>
           <button type="button" id="reader-copy" class="btn">Kopieren</button>
           <button type="button" id="reader-save" class="btn primary" data-i="save">
             Als Markdown speichern
@@ -3040,6 +3120,11 @@ td button {
             ausgeschalteten Personenfeldern. Zum Beenden entfernen.</span
           >
           <span id="agent-file-error" class="hint" role="status"></span>
+          <details id="reply-summary" hidden>
+            <summary></summary>
+            <div id="reply-preview"></div>
+          </details>
+          <span id="reply-limit" role="alert" hidden>Bitte kürze die Antworten oder die Nachricht auf insgesamt 30.000 Zeichen.</span>
           <textarea
             id="agent-input"
             aria-label="Frage an den KI-Assistenten"
@@ -3058,7 +3143,7 @@ td button {
               Anhängen
             </button>
             <span class="hint">Umschalt + Enter für Umbruch</span>
-            <button type="submit" class="btn primary" id="agent-send" data-i="send">Senden</button>
+            <button type="submit" class="btn primary" id="agent-send" data-i="send"><span>Senden</span></button>
             <button type="button" class="btn" id="agent-stop" hidden>Stoppen</button>
           </div>
         </form>
@@ -3205,7 +3290,7 @@ td button {
       </header>
       <div class="fields">
         <div>
-          <p class="hint">Installierte Version 0.5.2 · Windows x64</p>
+          <p class="hint">Installierte Version 0.5.3 · Windows x64</p>
           <h3 id="updates-status" role="status"></h3>
           <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
           <p id="updates-info"></p>
@@ -5324,14 +5409,14 @@ ${x2}` : x2;
             let z = this.blockquote(T);
             this.lexer.state.inBlockquote = f, this.lexer.state.lastToken = k, i2.splice(h, i2.length - h, z);
             let M = T.slice(z.raw.length), A = M.startsWith(`
-`) ? M.slice(1) : M, $9 = A ? A.split(`
-`).length : 0, q = $9 ? n.slice(0, -$9) : n;
+`) ? M.slice(1) : M, $10 = A ? A.split(`
+`).length : 0, q = $10 ? n.slice(0, -$10) : n;
             if (q.length > 0 && (r = `${r}
 ${q.join(`
 `)}`), s = s.substring(0, s.length - d.length - m.text.length) + z.text, n = n.slice(q.length), n.length > 0 && this.rules.other.blockquoteStart.test(n[0])) continue;
             break;
           } else if (R?.type === "list") {
-            let m = R, w = ($9) => ($9.includes("	") ? $9.replace(this.rules.other.blockquoteMarkerWhitespace, (le, G, C) => C.startsWith(" ") ? G + " " + C.slice(1) : G + Y(C, G.length)) : $9).replace(this.rules.other.blockquoteSetextReplace2, ""), T = m.raw + d + `
+            let m = R, w = ($10) => ($10.includes("	") ? $10.replace(this.rules.other.blockquoteMarkerWhitespace, (le, G, C) => C.startsWith(" ") ? G + " " + C.slice(1) : G + Y(C, G.length)) : $10).replace(this.rules.other.blockquoteSetextReplace2, ""), T = m.raw + d + `
 ` + w(n.join(`
 `));
             this.lexer.state.inBlockquote = true, this.lexer.state.lastToken = i2[h - 1];
@@ -5340,11 +5425,11 @@ ${q.join(`
             let M = m.raw.length + d.length, A = z.raw.length > M ? T.slice(M + 1, z.raw.length).split(`
 `).length : 0;
             if (A > 0) {
-              let $9 = n.slice(0, A).join(`
+              let $10 = n.slice(0, A).join(`
 `);
               r = `${r}
-${$9}`, s = `${s}
-${w($9)}`;
+${$10}`, s = `${s}
+${w($10)}`;
             }
             if (n = n.slice(A), n.length > 0 && !this.rules.other.blockquoteStart.test(n[0])) break;
             continue;
@@ -5376,11 +5461,11 @@ ${w($9)}`;
             b = true;
           }
           if (!b) {
-            let M = this.rules.other.nextBulletRegex(T), A = this.rules.other.hrRegex(T), $9 = this.rules.other.fencesBeginRegex(T), q = this.options.pedantic ? this.rules.other.pedanticHeadingBeginRegex(T) : this.rules.other.headingBeginRegex(T), le = this.rules.other.htmlBeginRegex(T), G = this.rules.other.blockquoteBeginRegex(T), C = false, D = this.options.pedantic ? -2 : -1, Q = 0, U = 0, K = "", Te = 0;
+            let M = this.rules.other.nextBulletRegex(T), A = this.rules.other.hrRegex(T), $10 = this.rules.other.fencesBeginRegex(T), q = this.options.pedantic ? this.rules.other.pedanticHeadingBeginRegex(T) : this.rules.other.headingBeginRegex(T), le = this.rules.other.htmlBeginRegex(T), G = this.rules.other.blockquoteBeginRegex(T), C = false, D = this.options.pedantic ? -2 : -1, Q = 0, U = 0, K = "", Te = 0;
             for (; e; ) {
               let Fe = e.split(`
 `, 1)[0], N;
-              if (m = Fe, this.options.pedantic ? (m = m.replace(this.rules.other.listReplaceNesting, "  "), N = m) : N = m.replace(this.rules.other.leadingSpaceTab, (Z) => Y(Z)), $9.test(m) || q.test(m) || le.test(m) || G.test(m) || M.test(m) || A.test(m)) break;
+              if (m = Fe, this.options.pedantic ? (m = m.replace(this.rules.other.listReplaceNesting, "  "), N = m) : N = m.replace(this.rules.other.leadingSpaceTab, (Z) => Y(Z)), $10.test(m) || q.test(m) || le.test(m) || G.test(m) || M.test(m) || A.test(m)) break;
               if (N.search(this.rules.other.nonSpaceChar) >= T || this.rules.other.blankLine.test(m)) f += `
 ` + N.slice(T), C = false;
               else {
@@ -5412,7 +5497,7 @@ ${w($9)}`;
 `) && !d.includes("	") && (Z = Rt(d, A, this.rules), this.rules.other.blankLine.test(Z))) break;
                 let we = !C && Z.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4;
                 if (!C) {
-                  if (we && D < 0 || $9.test(Z) || q.test(Z) || le.test(Z) || A.test(Z)) break;
+                  if (we && D < 0 || $10.test(Z) || q.test(Z) || le.test(Z) || A.test(Z)) break;
                   if (!this.options.pedantic) {
                     let y = d.replace(this.rules.other.nestedContainerMarkers, "");
                     if (this.rules.block.fences.test(y) || this.rules.block.heading.test(y) || this.rules.block.hr.test(y)) break;
@@ -5598,10 +5683,10 @@ ${m}`)) ? " ".repeat(we ? Q : D >= 0 && !Q ? 0 : 4) + m.trimStart() : m, Pe = !t
       if (!x2 || !n || u) {
         let b = [...r[0]].length - 1, f, k, h = b, R = 0, d = 0, m = 0, w = 0, T = s === "*" ? "_" : "*", z = o - l + b, M = !this.options.pedantic && !!c.trim() && (!!x2 || s === "*" && !p);
         if (s !== "*" && s !== "_") return;
-        let A = s === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd, $9 = Re(this, t, s), q = t.length - e.length + b;
-        if ($9 < q) return;
+        let A = s === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd, $10 = Re(this, t, s), q = t.length - e.length + b;
+        if ($10 < q) return;
         t = t.slice(-1 * e.length + b);
-        let le = $9 - q;
+        let le = $10 - q;
         for (A.lastIndex = 0; (r = A.exec(t)) !== null && !(r.index > le); ) {
           if (f = r[1] || r[2] || r[3] || r[4] || r[5] || r[6], !f) continue;
           k = [...f].length;
@@ -6796,6 +6881,7 @@ Please report this to https://github.com/markedjs/marked.`;
     button.innerHTML = icon("fit") + "Leseansicht";
     button.onclick = () => openReader(body, text2, citations, links);
     entry.replaceChildren(head, body);
+    return body;
   }
 
   // src/chat-stream.js
@@ -6867,6 +6953,166 @@ Please report this to https://github.com/markedjs/marked.`;
         const status = { streamed: entry.isConnected, follow, scroll: area.scrollTop };
         close();
         return status;
+      }
+    };
+  }
+
+  // src/question-replies.js
+  var $6 = (id) => document.getElementById(id);
+  var endsInQuestion = /\?(?:\s*\[[^\]]+\])*$/u;
+  function splitQuestions(block) {
+    const lines = [document.createElement("p")];
+    for (const node of block.childNodes) {
+      if (node.nodeName === "BR") lines.push(document.createElement("p"));
+      else lines.at(-1).append(node.cloneNode(true));
+    }
+    if (!lines.every((line) => endsInQuestion.test(line.textContent.trim()))) return [block];
+    block.replaceWith(...lines);
+    return lines;
+  }
+  function questions(body) {
+    const rows = [];
+    let section = false;
+    for (const block of [...body.children]) {
+      const heading = block.matches("h3, h4") || block.matches("p") && block.firstElementChild?.matches("strong") && block.firstElementChild.textContent === block.textContent;
+      if (heading && !block.textContent.trim().endsWith("?")) {
+        section = /^(?:\d+[.)]?\s*)?(?:offene fragen|rückfragen|klärungsfragen|entscheidungsfragen|fragen an (?:dich|sie))\b/i.test(
+          block.textContent.trim()
+        );
+        continue;
+      }
+      let items;
+      if (block.matches("ul, ol")) items = block.children;
+      else if (block.matches("p"))
+        items = section && block.querySelector("br") ? splitQuestions(block) : [block];
+      else continue;
+      for (const item of items) {
+        if (item.querySelector("ul, ol, table, pre")) continue;
+        const label2 = item.textContent.trim();
+        if (label2 && (section && item.matches("li") || endsInQuestion.test(label2))) rows.push(item);
+      }
+    }
+    return rows;
+  }
+  function questionReplies(update) {
+    const drafts = /* @__PURE__ */ new WeakMap();
+    const summary = $6("reply-summary");
+    const reader2 = $6("reader");
+    let items = [];
+    function display(row, value) {
+      const filled = !!value.trim();
+      const button = row.querySelector(".reply-toggle");
+      const field = row.querySelector("textarea");
+      if (field.value !== value) field.value = value;
+      if (filled !== row.classList.contains("answered")) {
+        row.classList.toggle("answered", filled);
+        button.innerHTML = icon(filled ? "check" : "edit");
+        button.title = filled ? "Antwort bearbeiten" : "Frage beantworten";
+      }
+    }
+    function bind(body, turn) {
+      const values = drafts.get(turn) || [];
+      drafts.set(turn, values);
+      questions(body).forEach((row, index) => {
+        const label2 = row.textContent.trim().replace(/\s+/g, " ");
+        const line = document.createElement("span");
+        line.className = "reply-line";
+        const text2 = document.createElement("span");
+        text2.append(...row.childNodes);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "reply-toggle";
+        button.title = "Frage beantworten";
+        button.setAttribute("aria-label", "Antwort zu „" + label2 + "“");
+        button.setAttribute("aria-expanded", "false");
+        button.innerHTML = icon("edit");
+        line.append(text2, button);
+        const field = document.createElement("textarea");
+        field.hidden = true;
+        field.rows = 2;
+        field.maxLength = 6e3;
+        field.placeholder = "Deine Antwort …";
+        field.setAttribute("aria-label", "Antwort auf „" + label2 + "“");
+        row.dataset.question = items.length;
+        row.append(line, field);
+        items.push({ row, label: label2, values, index, stand: turn.stand });
+        display(row, values[index] || "");
+      });
+    }
+    function toggle(row) {
+      const field = row.querySelector("textarea");
+      const button = row.querySelector(".reply-toggle");
+      field.hidden = !field.hidden;
+      button.setAttribute("aria-expanded", !field.hidden);
+      if (field.hidden) button.focus({ preventScroll: true });
+      else {
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: "nearest" });
+      }
+    }
+    for (const root of [$6("agent-log"), $6("reader-body")]) {
+      root.addEventListener("click", (event) => {
+        const line = event.target.closest(".reply-line");
+        if (!line || event.target.closest("a") || !event.target.closest("button") && !getSelection().isCollapsed)
+          return;
+        toggle(line.parentElement);
+      });
+      root.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !event.target.matches("[data-question] textarea")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggle(event.target.parentElement);
+      });
+      root.addEventListener("input", (event) => {
+        if (!event.target.matches("[data-question] textarea")) return;
+        const row = event.target.parentElement;
+        const item = items[row.dataset.question];
+        const first = summary.hidden;
+        item.values[item.index] = event.target.value;
+        display(row, event.target.value);
+        if (row !== item.row) display(item.row, event.target.value);
+        update();
+        if (first && !summary.hidden) event.target.scrollIntoView({ block: "nearest" });
+      });
+    }
+    $6("reader-replies").onclick = () => {
+      reader2.close();
+      summary.open = true;
+      summary.querySelector("summary").focus();
+    };
+    let message = "";
+    function refresh(busy, connected) {
+      const selected = items.filter(({ values, index }) => values[index]?.trim());
+      const count = selected.length;
+      const answers = selected.map(
+        ({ label: label2, values, index, stand }, i2) => i2 + 1 + ". " + label2 + " (" + stand + ")\n" + values[index].trim()
+      );
+      message = count ? "Meine Antworten auf die offenen Fragen\n\n" + answers.join("\n\n") : "";
+      summary.hidden = !count || busy;
+      if (!count) summary.open = false;
+      summary.querySelector("summary").textContent = count === 1 ? "1 Antwort · Vorschau" : count + " Antworten · Vorschau";
+      $6("reply-preview").textContent = message;
+      $6("reader-replies").hidden = !connected || !count || busy;
+      $6("reader-replies").textContent = count === 1 ? "1 Antwort prüfen" : count + " Antworten prüfen";
+      for (const field of document.querySelectorAll("[data-question] textarea")) field.disabled = busy;
+      return count;
+    }
+    function sent() {
+      for (const { row, values, index } of items) {
+        values[index] = "";
+        display(row, "");
+        row.querySelector("textarea").hidden = true;
+        row.querySelector("button").setAttribute("aria-expanded", "false");
+      }
+    }
+    return {
+      bind,
+      refresh,
+      message: () => message,
+      sent,
+      reset() {
+        items = [];
+        summary.open = false;
       }
     };
   }
@@ -7374,7 +7620,7 @@ Please report this to https://github.com/markedjs/marked.`;
   }
 
   // src/attachments.js
-  var $6 = (id) => document.getElementById(id);
+  var $7 = (id) => document.getElementById(id);
   var limit = "Maximal vier Dateien und 12 MB einschließlich eingebetteter Bilder. Bitte die Vorlage verkleinern oder einen Bildausschnitt verwenden.";
   function encode(bytes) {
     let raw = "";
@@ -7430,7 +7676,7 @@ Please report this to https://github.com/markedjs/marked.`;
     return { images, warning: warning2 || used.size > images.length };
   }
   function attachFiles(update, canEdit) {
-    const picker = $6("agent-files"), list = $6("agent-attachments"), error = $6("agent-file-error"), pane = $6("agent");
+    const picker = $7("agent-files"), list = $7("agent-attachments"), error = $7("agent-file-error"), pane = $7("agent");
     let files = [], busy = false, version = 0;
     function render2() {
       list.replaceChildren();
@@ -7461,7 +7707,7 @@ Please report this to https://github.com/markedjs/marked.`;
         row.append(name, remove);
         list.append(row);
       }
-      $6("agent-file-hint").hidden = !files.length;
+      $7("agent-file-hint").hidden = !files.length;
       update();
     }
     async function add(incoming) {
@@ -7502,11 +7748,11 @@ Please report this to https://github.com/markedjs/marked.`;
         if (token === version) {
           busy = false;
           render2();
-          $6("agent-input").focus();
+          $7("agent-input").focus();
         }
       }
     }
-    $6("agent-attach").onclick = () => picker.click();
+    $7("agent-attach").onclick = () => picker.click();
     picker.onchange = () => {
       add([...picker.files]);
       picker.value = "";
@@ -7533,7 +7779,7 @@ Please report this to https://github.com/markedjs/marked.`;
         return busy;
       },
       disable(value) {
-        $6("agent-attach").disabled = value || busy;
+        $7("agent-attach").disabled = value || busy;
         list.querySelectorAll("button").forEach((b) => b.disabled = value || busy);
       },
       clear() {
@@ -7547,7 +7793,7 @@ Please report this to https://github.com/markedjs/marked.`;
   }
 
   // src/agent.js
-  var $7 = (id) => document.getElementById(id);
+  var $8 = (id) => document.getElementById(id);
   function userLabel(attachment) {
     const label2 = { image: "Bild", file: "Datei", multiple: "Anhänge" }[attachment];
     return label2 ? "Du · " + label2 + " mitgesendet" : "Du";
@@ -7623,9 +7869,10 @@ Please report this to https://github.com/markedjs/marked.`;
   function initAgent(current2, variants, createVariant) {
     let session = null, history = [], sources = /* @__PURE__ */ new Map(), controller = null, restoreId = 0;
     const app = location.protocol === "http:" && location.hostname === "127.0.0.1";
-    const pane = $7("agent"), input = $7("agent-input"), scope = $7("agent-scope");
-    const config = $7("agent-config"), log = $7("agent-log");
-    const effort = $7("agent-effort"), web = $7("agent-web"), people = $7("agent-people");
+    const pane = $8("agent"), input = $8("agent-input"), scope = $8("agent-scope");
+    const config = $8("agent-config"), log = $8("agent-log");
+    const effort = $8("agent-effort"), web = $8("agent-web"), people = $8("agent-people");
+    const replies = questionReplies(update);
     const attachments = attachFiles(update, () => session && config.hidden && !controller && pane.open);
     const archive = chatArchive(restore);
     const view = chatView(archive);
@@ -7710,23 +7957,23 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     function settings(open) {
       config.hidden = !open;
-      $7("agent-chat").hidden = open;
-      $7("agent-settings").setAttribute("aria-expanded", open);
-      if (!open) $7("agent-key").value = "";
-      if (open && app) $7("agent-key").focus();
+      $8("agent-chat").hidden = open;
+      $8("agent-settings").setAttribute("aria-expanded", open);
+      if (!open) $8("agent-key").value = "";
+      if (open && app) $8("agent-key").focus();
     }
     function toggle(open) {
       if (open) view.show();
       else pane.close();
-      $7("assistant").setAttribute("aria-expanded", open);
+      $8("assistant").setAttribute("aria-expanded", open);
       if (open) {
         update();
         if (session && config.hidden) input.focus();
-        else $7("agent-settings").focus();
+        else $8("agent-settings").focus();
       } else {
         settings(false);
         archive.show(false);
-        $7("assistant").focus();
+        $8("assistant").focus();
       }
     }
     let outside = false;
@@ -7741,26 +7988,29 @@ Please report this to https://github.com/markedjs/marked.`;
       e.preventDefault();
       toggle(false);
     };
+    function composedText() {
+      return [replies.message(), input.value.trim()].filter(Boolean).join("\n\n");
+    }
     function update() {
-      $7("agent-disconnect").hidden = !session && !connection.saved();
-      $7("agent-disconnect").textContent = connection.saved() ? "Verbindung löschen" : "Trennen";
-      $7("agent-connect").textContent = session ? "Änderungen übernehmen" : "Prüfen und verbinden";
-      $7("agent-setup").disabled = initializing;
-      $7("agent-key").disabled = $7("agent-model").disabled = $7("agent-remember").disabled = !app || initializing || !!controller;
-      $7("agent-intro").hidden = !!session;
-      $7("agent-compose").hidden = !session;
-      $7("agent-key").required = !session;
-      $7("agent-key").placeholder = session ? "Bisherigen Schlüssel weiterverwenden" : "sk-…";
-      $7("agent-suggest").hidden = !session;
-      $7("agent-review").hidden = !session || scope.value === "none";
-      $7("agent-welcome").querySelector("h3").textContent = session ? "Wie kann ich helfen?" : "Organisation prüfen";
-      $7("agent-welcome").querySelector("p").textContent = !session ? "Der lokale Check zeigt freie Einheiten, Leitungsspannen und fehlende Aufgaben im aktuellen Stand." : scope.value === "none" ? "Stelle eine Frage ohne Projektdaten. Der Strukturcheck läuft immer lokal." : "Frag nach Zuständigkeiten oder beschreibe eine Änderung. Ich kann eine Variante vorbereiten, die du vor der Übernahme prüfst.";
-      $7("agent-status").textContent = session ? "OpenAI · " + session.model : "Lokaler Modus";
-      $7("agent-status").classList.toggle("connected", !!session);
+      $8("agent-disconnect").hidden = !session && !connection.saved();
+      $8("agent-disconnect").textContent = connection.saved() ? "Verbindung löschen" : "Trennen";
+      $8("agent-connect").textContent = session ? "Änderungen übernehmen" : "Prüfen und verbinden";
+      $8("agent-setup").disabled = initializing;
+      $8("agent-key").disabled = $8("agent-model").disabled = $8("agent-remember").disabled = !app || initializing || !!controller;
+      $8("agent-intro").hidden = !!session;
+      $8("agent-compose").hidden = !session;
+      $8("agent-key").required = !session;
+      $8("agent-key").placeholder = session ? "Bisherigen Schlüssel weiterverwenden" : "sk-…";
+      $8("agent-suggest").hidden = !session;
+      $8("agent-review").hidden = !session || scope.value === "none";
+      $8("agent-welcome").querySelector("h3").textContent = session ? "Wie kann ich helfen?" : "Organisation prüfen";
+      $8("agent-welcome").querySelector("p").textContent = !session ? "Der lokale Check zeigt freie Einheiten, Leitungsspannen und fehlende Aufgaben im aktuellen Stand." : scope.value === "none" ? "Stelle eine Frage ohne Projektdaten. Der Strukturcheck läuft immer lokal." : "Frag nach Zuständigkeiten oder beschreibe eine Änderung. Ich kann eine Variante vorbereiten, die du vor der Übernahme prüfst.";
+      $8("agent-status").textContent = session ? "OpenAI · " + session.model : "Lokaler Modus";
+      $8("agent-status").classList.toggle("connected", !!session);
       const project = scope.value !== "none";
       people.disabled = !project || !!controller;
       for (const control of [web, effort, scope]) control.disabled = !!controller;
-      $7("agent-options").querySelector("summary").textContent = [
+      $8("agent-options").querySelector("summary").textContent = [
         "Automatisch",
         scope.selectedOptions[0].textContent,
         web.checked ? "" : "Websuche aus"
@@ -7770,35 +8020,40 @@ Please report this to https://github.com/markedjs/marked.`;
         current: "den aktuellen Stand mit Aufgaben, VK, Profilen und Notizen",
         structure: "die aktuelle Struktur"
       }[scope.value];
-      $7("agent-disclosure").textContent = project ? "OpenAI erhält den Chat und " + included + (people.checked ? " einschließlich Personen." : " ohne Personenfelder.") : "OpenAI erhält den Chat ohne Projektdaten. Varianten sind hier nicht verfügbar.";
+      $8("agent-disclosure").textContent = project ? "OpenAI erhält den Chat und " + included + (people.checked ? " einschließlich Personen." : " ohne Personenfelder.") : "OpenAI erhält den Chat ohne Projektdaten. Varianten sind hier nicht verfügbar.";
       attachments.disable(!session || !!controller);
-      $7("agent-send").disabled = !session || attachments.busy || !input.value.trim() && !attachments.names().length;
-      $7("agent-send").hidden = !!controller;
-      $7("agent-stop").hidden = !controller;
-      $7("agent-history").disabled = $7("agent-clear").disabled = !!controller;
+      const count = replies.refresh(!!controller, !!session);
+      const tooLong = composedText().length > 3e4;
+      $8("reply-limit").hidden = !tooLong;
+      $8("agent-send").querySelector("span").textContent = count ? "Gesammelt senden" : "Senden";
+      $8("agent-send").disabled = !session || attachments.busy || tooLong || !count && !input.value.trim() && !attachments.names().length;
+      $8("agent-send").hidden = !!controller;
+      $8("agent-stop").hidden = !controller;
+      $8("agent-history").disabled = $8("agent-clear").disabled = !!controller;
       input.disabled = !session || !!controller;
-      $7("agent-settings").disabled = initializing || !!controller;
-      $7("agent-connect").disabled = initializing || !!controller || !app;
-      $7("agent-back").disabled = !!controller;
-      $7("agent-disconnect").disabled = !!controller;
-      input.placeholder = session ? attachments.names().length ? "Ohne Nachricht senden, um die Vorlage zu analysieren …" : "Frage stellen oder Datei einfügen …" : "Zum Chatten zuerst die KI einrichten.";
+      $8("agent-settings").disabled = initializing || !!controller;
+      $8("agent-connect").disabled = initializing || !!controller || !app;
+      $8("agent-back").disabled = !!controller;
+      $8("agent-disconnect").disabled = !!controller;
+      input.placeholder = session && count ? "Optional etwas zu den Antworten ergänzen …" : session ? attachments.names().length ? "Ohne Nachricht senden, um die Vorlage zu analysieren …" : "Frage stellen oder Datei einfügen …" : "Zum Chatten zuerst die KI einrichten.";
     }
     function stop() {
       controller?.abort();
       controller = null;
-      $7("agent-wait").hidden = true;
+      $8("agent-wait").hidden = true;
       update();
     }
     function clear(keepAttachments = false, reset = true) {
       restoreId++;
+      replies.reset();
       if (reset) archive.reset();
       stop();
       history = [];
       sources.clear();
       if (!keepAttachments) attachments.clear();
       log.replaceChildren();
-      $7("agent-options").open = false;
-      $7("agent-welcome").hidden = false;
+      $8("agent-options").open = false;
+      $8("agent-welcome").hidden = false;
       input.value = "";
       update();
     }
@@ -7830,7 +8085,7 @@ Please report this to https://github.com/markedjs/marked.`;
             end: result.text.length
           });
       }
-      renderReport(entry, result, turn.attachment);
+      replies.bind(renderReport(entry, result, turn.attachment), turn);
       if (result.plan) {
         if (allowPlan) {
           try {
@@ -7861,7 +8116,7 @@ Please report this to https://github.com/markedjs/marked.`;
       clear(false, false);
       if (!thread) return;
       applyPreferences(thread.settings);
-      $7("agent-welcome").hidden = true;
+      $8("agent-welcome").hidden = true;
       const version = JSON.stringify(current2()), token = restoreId;
       let digest;
       for (const turn of thread.turns) {
@@ -7885,7 +8140,7 @@ Please report this to https://github.com/markedjs/marked.`;
       bottom();
     }
     function bottom() {
-      const area = $7("agent-scroll");
+      const area = $8("agent-scroll");
       area.scrollTop = area.scrollHeight;
     }
     function message(label2, content, kind) {
@@ -7918,34 +8173,34 @@ Please report this to https://github.com/markedjs/marked.`;
         if (route === "chat" && response.status === 401) {
           session = null;
           await connection.forget();
-          $7("agent-feedback").textContent = "Bitte den API-Schlüssel erneut eingeben.";
+          $8("agent-feedback").textContent = "Bitte den API-Schlüssel erneut eingeben.";
         }
         throw Error(result.error || "Die Anfrage ist fehlgeschlagen.");
       }
       return result;
     }
-    $7("assistant").onclick = () => toggle(!pane.open);
-    $7("agent-close").onclick = () => toggle(false);
-    $7("agent-settings").onclick = () => settings(config.hidden);
-    $7("agent-back").onclick = () => settings(false);
-    $7("agent-setup").onclick = () => settings(true);
-    $7("agent-review").onclick = () => {
+    $8("assistant").onclick = () => toggle(!pane.open);
+    $8("agent-close").onclick = () => toggle(false);
+    $8("agent-settings").onclick = () => settings(config.hidden);
+    $8("agent-back").onclick = () => settings(false);
+    $8("agent-setup").onclick = () => settings(true);
+    $8("agent-review").onclick = () => {
       input.value = "Würdige den aktiven Entwurf kritisch und entwickle eine zweite Variante nach einem anderen Organisationsprinzip. Vergleiche beide anhand derselben Kriterien und gib eine begründete Empfehlung. Was müssen wir vor der Entscheidung klären?";
       update();
       input.focus();
     };
-    $7("agent-suggest").onclick = () => {
+    $8("agent-suggest").onclick = () => {
       input.value = web.checked ? "Recherchiere auf den offiziellen Seiten der Stadt Mannheim die Leitung der Jugendförderung und der zugehörigen Sachgebiete. Nenne Belege und kennzeichne offene Stellen oder unklare Angaben." : scope.value === "none" ? "Wann ist eine Stabsstelle sinnvoll?" : "Prüfe die Leitungsspannen und entwirf eine Variante mit klareren Zuständigkeiten.";
       update();
       input.focus();
     };
-    $7("agent-check").onclick = () => {
-      $7("agent-welcome").hidden = true;
+    $8("agent-check").onclick = () => {
+      $8("agent-welcome").hidden = true;
       const local = localCheck(current2());
       message("Lokaler Strukturcheck", local, "local");
       archive.add({ local, stand: current2().name }, chatSettings());
     };
-    $7("agent-clear").onclick = () => clear();
+    $8("agent-clear").onclick = () => clear();
     function savePreferences() {
       archive.setPreferences({ chat: chatSettings() });
       update();
@@ -7954,38 +8209,38 @@ Please report this to https://github.com/markedjs/marked.`;
     scope.onchange = people.onchange = () => {
       const draft = input.value;
       clear(true);
-      $7("agent-options").open = true;
+      $8("agent-options").open = true;
       input.value = draft;
       savePreferences();
     };
     if (!app) {
-      $7("agent-how").textContent = "Für den KI-Chat öffne OrgadO über den App-Starter. In der HTML-Einzeldatei ist der lokale Strukturcheck verfügbar.";
-      $7("agent-key").disabled = $7("agent-model").disabled = true;
+      $8("agent-how").textContent = "Für den KI-Chat öffne OrgadO über den App-Starter. In der HTML-Einzeldatei ist der lokale Strukturcheck verfügbar.";
+      $8("agent-key").disabled = $8("agent-model").disabled = true;
     }
     config.onsubmit = async (e) => {
       e.preventDefault();
       if (!app || controller || initializing) return;
-      const persist2 = $7("agent-remember").checked;
+      const persist2 = $8("agent-remember").checked;
       const active = controller = new AbortController();
-      const key2 = $7("agent-key").value.trim();
-      $7("agent-key").value = "";
-      $7("agent-feedback").textContent = "Modellzugriff wird geprüft …";
+      const key2 = $8("agent-key").value.trim();
+      $8("agent-key").value = "";
+      $8("agent-feedback").textContent = "Modellzugriff wird geprüft …";
       update();
       try {
-        const next = await request("connect", { model: $7("agent-model").value.trim(), key: key2 }, active.signal);
+        const next = await request("connect", { model: $8("agent-model").value.trim(), key: key2 }, active.signal);
         if (active.signal.aborted) return;
         session = next;
         if (!await connection.connected(next, persist2)) return;
-        $7("agent-feedback").textContent = "Verbunden mit " + session.model;
+        $8("agent-feedback").textContent = "Verbunden mit " + session.model;
         settings(false);
         if (pane.matches(":modal") || pane.contains(document.activeElement)) input.focus();
       } catch (error) {
-        $7("agent-feedback").textContent = error.message;
+        $8("agent-feedback").textContent = error.message;
       } finally {
         if (controller === active) stop();
       }
     };
-    $7("agent-disconnect").onclick = async () => {
+    $8("agent-disconnect").onclick = async () => {
       if (controller) return;
       const saved = connection.saved();
       const active = controller = new AbortController();
@@ -7995,9 +8250,9 @@ Please report this to https://github.com/markedjs/marked.`;
         if (session) await request("disconnect", {}).catch(() => {
         });
         session = null;
-        $7("agent-key").value = "";
+        $8("agent-key").value = "";
         attachments.clear();
-        $7("agent-feedback").textContent = saved ? "Gespeicherte Verbindung gelöscht." : "Verbindung getrennt.";
+        $8("agent-feedback").textContent = saved ? "Gespeicherte Verbindung gelöscht." : "Verbindung getrennt.";
       } finally {
         if (controller === active) stop();
       }
@@ -8006,7 +8261,7 @@ Please report this to https://github.com/markedjs/marked.`;
       if (window.orgadoDesktop && !event.persisted && session) request("disconnect", {}).catch(() => {
       });
     });
-    $7("agent-stop").onclick = () => {
+    $8("agent-stop").onclick = () => {
       stop();
       input.focus();
     };
@@ -8014,23 +8269,24 @@ Please report this to https://github.com/markedjs/marked.`;
     input.onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        $7("agent-compose").requestSubmit();
+        $8("agent-compose").requestSubmit();
       }
     };
     pane.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        if (!$7("chat-history").hidden) archive.show(false);
+        if (!$8("chat-history").hidden) archive.show(false);
         else if (config.hidden) toggle(false);
         else settings(false);
       }
     });
-    $7("agent-compose").onsubmit = async (e) => {
+    $8("agent-compose").onsubmit = async (e) => {
       e.preventDefault();
       const attached = attachments.parts();
-      const content = input.value.trim() || (attached.length ? scope.value === "none" ? "Was ist in der Vorlage zu erkennen?" : "Lege aus der Vorlage ein Organigramm als neue Variante an. Frage bei Unklarheiten nach." : "");
-      if (!content || controller || !session || attachments.busy) return;
+      const draft = input.value;
+      const content = composedText() || (attached.length ? scope.value === "none" ? "Was ist in der Vorlage zu erkennen?" : "Lege aus der Vorlage ein Organigramm als neue Variante an. Frage bei Unklarheiten nach." : "");
+      if (!content || content.length > 3e4 || controller || !session || attachments.busy) return;
       const version = JSON.stringify(current2());
       const stands = [current2()];
       if (scope.value === "all") stands.push(...variants().filter((v) => v.id !== current2().id));
@@ -8040,8 +8296,8 @@ Please report this to https://github.com/markedjs/marked.`;
         ...history.slice(-14).map(({ role, content: content2 }) => ({ role, content: content2.slice(0, 3e4) })),
         { role: "user", content }
       ];
-      $7("agent-welcome").hidden = true;
-      $7("agent-wait").hidden = false;
+      $8("agent-welcome").hidden = true;
+      $8("agent-wait").hidden = false;
       const live = liveAnswer(log, active.signal);
       const stand = current2().name;
       input.value = "";
@@ -8054,7 +8310,7 @@ Please report this to https://github.com/markedjs/marked.`;
         content + (attached.length ? "\n📎 " + names.join(", ") : ""),
         "user"
       );
-      $7("agent-options").open = false;
+      $8("agent-options").open = false;
       update();
       bottom();
       let answerEntry, progress;
@@ -8075,11 +8331,12 @@ Please report this to https://github.com/markedjs/marked.`;
         progress = live.finish();
         answerEntry = answer(turn, version, version === JSON.stringify(current2()));
         archive.add(turn, chatSettings());
+        replies.sent();
       } catch (error) {
         if (!active.signal.aborted) message("Anfrage fehlgeschlagen", error.message, "error");
         if (outgoing.isConnected) {
           outgoing.remove();
-          input.value = content;
+          input.value = draft;
           update();
         }
       } finally {
@@ -8088,7 +8345,7 @@ Please report this to https://github.com/markedjs/marked.`;
           if (pane.matches(":modal") || pane.contains(document.activeElement))
             input.focus({ preventScroll: true });
           if (answerEntry) {
-            const area = $7("agent-scroll");
+            const area = $8("agent-scroll");
             area.scrollTop = progress.streamed ? progress.follow ? area.scrollHeight : progress.scroll : answerEntry.offsetTop - 12;
           } else bottom();
         }
@@ -8099,8 +8356,8 @@ Please report this to https://github.com/markedjs/marked.`;
       restore(archive.current());
     } catch {
       clear(false, false);
-      $7("chat-warning").textContent = "Das letzte Gespräch konnte nicht geladen werden. Andere Gespräche sind über den Verlauf verfügbar.";
-      $7("chat-warning").hidden = false;
+      $8("chat-warning").textContent = "Das letzte Gespräch konnte nicht geladen werden. Andere Gespräche sind über den Verlauf verfügbar.";
+      $8("chat-warning").hidden = false;
     }
     if (app) {
       connection.restore().then((restored2) => {
@@ -8111,14 +8368,14 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     return {
       refresh: update,
-      hasPendingInput: () => !!(controller || input.value.trim() || attachments.busy || attachments.names().length),
+      hasPendingInput: () => !!(controller || composedText() || attachments.busy || attachments.names().length),
       archive,
       openProject: (history2) => archive.openProject(history2, chatSettings())
     };
   }
 
   // src/app.js
-  var $8 = (id) => document.getElementById(id);
+  var $9 = (id) => document.getElementById(id);
   document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.i)));
   var desktop2 = window.orgadoDesktop;
   var db;
@@ -8131,8 +8388,8 @@ Please report this to https://github.com/markedjs/marked.`;
   } catch {
     db = example();
     restored = false;
-    $8("io-warning").hidden = false;
-    $8("io-warning").textContent = "Lokaler Speicher nicht verfügbar oder ungültig. Bitte speichere Änderungen über Projekt als Datei.";
+    $9("io-warning").hidden = false;
+    $9("io-warning").textContent = "Lokaler Speicher nicht verfügbar oder ungültig. Bitte speichere Änderungen über Projekt als Datei.";
   }
   var mode = "chart";
   var baseId = null;
@@ -8160,9 +8417,9 @@ Please report this to https://github.com/markedjs/marked.`;
   );
   function notify(msg) {
     clearTimeout(timer);
-    $8("notice").textContent = msg;
-    $8("notice").hidden = false;
-    timer = setTimeout(() => $8("notice").hidden = true, 3100);
+    $9("notice").textContent = msg;
+    $9("notice").hidden = false;
+    timer = setTimeout(() => $9("notice").hidden = true, 3100);
   }
   function persist() {
     try {
@@ -8170,12 +8427,12 @@ Please report this to https://github.com/markedjs/marked.`;
       if (desktop2) {
         if (!desktop2.persist(JSON.stringify(db))) throw Error();
       } else localStorage.setItem(storageKey, JSON.stringify(db));
-      $8("save-state").textContent = desktop2 ? "Auf diesem PC gespeichert" : "Lokal im Browser gespeichert";
-      $8("io-warning").hidden = true;
+      $9("save-state").textContent = desktop2 ? "Auf diesem PC gespeichert" : "Lokal im Browser gespeichert";
+      $9("io-warning").hidden = true;
     } catch {
-      $8("save-state").textContent = "Als Datei speichern";
-      $8("io-warning").hidden = false;
-      $8("io-warning").textContent = "Automatisches Speichern ist nicht verfügbar. Sichere das Projekt als Datei.";
+      $9("save-state").textContent = "Als Datei speichern";
+      $9("io-warning").hidden = false;
+      $9("io-warning").textContent = "Automatisches Speichern ist nicht verfügbar. Sichere das Projekt als Datei.";
     }
   }
   function change(action, msg, focus, projectChange = null) {
@@ -8216,9 +8473,9 @@ Please report this to https://github.com/markedjs/marked.`;
     agent.refresh();
     const v = current(), sg = units().filter((u) => u.type === "Sachgebiet"), title = get(rootId).name;
     document.title = "OrgadO · " + title;
-    $8("project").textContent = title;
-    $8("project").title = title;
-    $8("example").hidden = !db.example;
+    $9("project").textContent = title;
+    $9("project").title = title;
+    $9("example").hidden = !db.example;
     document.querySelector(".head").dataset.print = v.name;
     const breakdown = scopes.map((scope) => {
       const count = sg.filter((unit) => unit.scope === scope).length;
@@ -8227,8 +8484,8 @@ Please report this to https://github.com/markedjs/marked.`;
     const total = sg.length + (sg.length === 1 ? " Sachgebiet" : " Sachgebiete");
     const goal = db.example ? "<small>" + (sg.length === 8 ? "Ziel erreicht" : "Ziel 8") + "</small>" : "";
     const others = units().length - 1;
-    $8("sub").innerHTML = "<div><strong>" + total + "</strong>" + goal + "</div>" + (breakdown ? '<ul aria-label="Nach Ausrichtung">' + breakdown + "</ul>" : "<span>" + others + (others === 1 ? " weitere Einheit" : " weitere Einheiten") + "</span>");
-    $8("stands").replaceChildren(
+    $9("sub").innerHTML = "<div><strong>" + total + "</strong>" + goal + "</div>" + (breakdown ? '<ul aria-label="Nach Ausrichtung">' + breakdown + "</ul>" : "<span>" + others + (others === 1 ? " weitere Einheit" : " weitere Einheiten") + "</span>");
+    $9("stands").replaceChildren(
       ...db.variants.map((s) => {
         const b = document.createElement("button");
         b.setAttribute("aria-pressed", s.id === v.id);
@@ -8241,17 +8498,17 @@ Please report this to https://github.com/markedjs/marked.`;
         return b;
       })
     );
-    const selected = $8("stands").querySelector('[aria-pressed="true"]');
-    if (selected.offsetLeft + selected.offsetWidth > $8("stands").offsetWidth + $8("stands").offsetLeft + $8("stands").scrollLeft || selected.offsetLeft < $8("stands").offsetLeft + $8("stands").scrollLeft)
+    const selected = $9("stands").querySelector('[aria-pressed="true"]');
+    if (selected.offsetLeft + selected.offsetWidth > $9("stands").offsetWidth + $9("stands").offsetLeft + $9("stands").scrollLeft || selected.offsetLeft < $9("stands").offsetLeft + $9("stands").scrollLeft)
       selected.scrollIntoView({ block: "nearest", inline: "nearest" });
     for (const suffix of ["", "-small"]) {
-      $8("undo" + suffix).disabled = !undoStack.length;
-      $8("redo" + suffix).disabled = !redoStack.length;
+      $9("undo" + suffix).disabled = !undoStack.length;
+      $9("redo" + suffix).disabled = !redoStack.length;
     }
     const missing = units().filter((u) => !u.parent && u.id !== rootId);
-    $8("unassigned").hidden = !missing.length;
-    $8("unassigned").textContent = missing.length + " frei";
-    $8("legend").innerHTML = [
+    $9("unassigned").hidden = !missing.length;
+    $9("unassigned").textContent = missing.length + " frei";
+    $9("legend").innerHTML = [
       ...scopes.filter((s) => sg.some((u) => !u.color && u.scope === s)),
       ...units().some((u) => !u.color && u.type !== "Sachgebiet" && u.id !== rootId) ? ["Einheit"] : []
     ].map(
@@ -8263,15 +8520,15 @@ Please report this to https://github.com/markedjs/marked.`;
       }[s] + "</span>"
     ).join("");
     if (db.variants.length === 1) mode = "chart";
-    $8("show-compare").disabled = db.variants.length === 1;
-    $8("show-compare").title = db.variants.length === 1 ? "Lege zum Vergleichen eine Variante an" : "Varianten vergleichen";
+    $9("show-compare").disabled = db.variants.length === 1;
+    $9("show-compare").title = db.variants.length === 1 ? "Lege zum Vergleichen eine Variante an" : "Varianten vergleichen";
     const graph = mode === "chart";
-    $8("show-chart").setAttribute("aria-pressed", graph);
-    $8("show-compare").setAttribute("aria-pressed", !graph);
-    $8("board").hidden = $8("foot").hidden = !graph;
-    $8("compare").hidden = graph;
-    $8("export").disabled = !graph;
-    $8("add").disabled = !graph;
+    $9("show-chart").setAttribute("aria-pressed", graph);
+    $9("show-compare").setAttribute("aria-pressed", !graph);
+    $9("board").hidden = $9("foot").hidden = !graph;
+    $9("compare").hidden = graph;
+    $9("export").disabled = !graph;
+    $9("add").disabled = !graph;
     if (graph) draw(focus);
     else compare();
   }
@@ -8281,9 +8538,9 @@ Please report this to https://github.com/markedjs/marked.`;
   var layout = { w: 1, h: 1 };
   var mainBounds;
   var dropOrigin;
-  var chart = $8("chart");
-  var canvas = $8("canvas");
-  var stage = $8("stage");
+  var chart = $9("chart");
+  var canvas = $9("canvas");
+  var stage = $9("stage");
   var reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var overlays = [...document.querySelectorAll(".head .intro > *, .head .segments")];
   function coversCard(box, card) {
@@ -8341,8 +8598,8 @@ Please report this to https://github.com/markedjs/marked.`;
     const width = canvas.clientWidth, height = canvas.clientHeight;
     drawnWidth = width;
     drawnHeight = height;
-    $8("toggle-vk").setAttribute("aria-pressed", !db.hideVK);
-    $8("toggle-vk").title = db.hideVK ? "Stellenanteile anzeigen" : "Stellenanteile ausblenden";
+    $9("toggle-vk").setAttribute("aria-pressed", !db.hideVK);
+    $9("toggle-vk").title = db.hideVK ? "Stellenanteile anzeigen" : "Stellenanteile ausblenden";
     const result = layoutChart({ units: units(), width, height, fullRows, autoFit, zoom, showVK: !db.hideVK });
     const { left, top, right, bottom, viewTop, html } = result;
     mainBounds = result.mainBounds;
@@ -8388,9 +8645,9 @@ Please report this to https://github.com/markedjs/marked.`;
   function sizeChart() {
     chart.setAttribute("width", layout.w * zoom);
     chart.setAttribute("height", layout.h * zoom);
-    $8("scale").textContent = Math.round(zoom * 100) + " %";
-    $8("minus").disabled = zoom <= 0.12;
-    $8("plus").disabled = zoom >= 3;
+    $9("scale").textContent = Math.round(zoom * 100) + " %";
+    $9("minus").disabled = zoom <= 0.12;
+    $9("plus").disabled = zoom >= 3;
   }
   function setZoom(next, x2 = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
     const r = chart.getBoundingClientRect(), c = canvas.getBoundingClientRect();
@@ -8402,25 +8659,25 @@ Please report this to https://github.com/markedjs/marked.`;
     canvas.scrollLeft += after.left + ax * zoom - c.left - x2;
     canvas.scrollTop += after.top + ay * zoom - c.top - y;
   }
-  $8("plus").onclick = () => setZoom(zoom * 1.2);
-  $8("minus").onclick = () => setZoom(zoom / 1.2);
-  $8("scale").onclick = () => setZoom(1);
-  $8("fit").onclick = () => {
+  $9("plus").onclick = () => setZoom(zoom * 1.2);
+  $9("minus").onclick = () => setZoom(zoom / 1.2);
+  $9("scale").onclick = () => setZoom(1);
+  $9("fit").onclick = () => {
     stage.classList.remove("pannable");
     autoFit = true;
     zoom = Math.min(1.12, (canvas.clientWidth - 1) / layout.w, (canvas.clientHeight - 1) / layout.h);
     positionChart();
   };
-  $8("toggle-vk").onclick = () => {
+  $9("toggle-vk").onclick = () => {
     if (db.hideVK) delete db.hideVK;
     else db.hideVK = true;
     persist();
     draw();
   };
-  $8("orient").onclick = () => {
+  $9("orient").onclick = () => {
     fullRows = !fullRows;
-    $8("orient").setAttribute("aria-pressed", fullRows);
-    $8("orient").title = fullRows ? "Einrichtungen kompakt anordnen" : "Alle Einheiten einer Ebene nebeneinander";
+    $9("orient").setAttribute("aria-pressed", fullRows);
+    $9("orient").title = fullRows ? "Einrichtungen kompakt anordnen" : "Alle Einheiten einer Ebene nebeneinander";
     autoFit = true;
     draw();
   };
@@ -8450,26 +8707,26 @@ Please report this to https://github.com/markedjs/marked.`;
     option.style.backgroundColor = fill;
     option.style.color = ink;
     option.innerHTML = '<input type="radio" name="color" value="' + color + '" aria-label="' + color + '">' + icon("check");
-    $8("swatches").append(option);
+    $9("swatches").append(option);
     return option.firstElementChild;
   });
   function previewColor() {
-    const color = $8("unit-form").elements.color.value;
-    const type = $8("type").value;
-    const { fill, ink } = unitColors({ type, scope: $8("scope").value, color });
-    const preview2 = $8("color-preview");
+    const color = $9("unit-form").elements.color.value;
+    const type = $9("type").value;
+    const { fill, ink } = unitColors({ type, scope: $9("scope").value, color });
+    const preview2 = $9("color-preview");
     preview2.style.backgroundColor = fill;
     preview2.style.color = ink;
     preview2.innerHTML = icon(types[type]) + esc(color || "Automatisch");
-    $8("reset-color").disabled = !color;
+    $9("reset-color").disabled = !color;
   }
   function selectColor(color) {
     for (const option of colorOptions) option.checked = option.value === color;
     previewColor();
   }
-  $8("swatches").onchange = previewColor;
-  $8("reset-color").onclick = () => selectColor();
-  $8("scope").onchange = previewColor;
+  $9("swatches").onchange = previewColor;
+  $9("reset-color").onclick = () => selectColor();
+  $9("scope").onchange = previewColor;
   function personRow(person) {
     const row = document.createElement("div");
     row.className = "person-row";
@@ -8483,39 +8740,39 @@ Please report this to https://github.com/markedjs/marked.`;
       Team: "Teamleitung"
     };
     name.value = person?.name || "";
-    role.value = person?.role || ($8("person-list").childElementCount ? "Stellvertretung" : defaultRoles[$8("type").value] || "Leitung");
+    role.value = person?.role || ($9("person-list").childElementCount ? "Stellvertretung" : defaultRoles[$9("type").value] || "Leitung");
     source.value = person?.source || "";
     source.oninput = () => source.setCustomValidity(validSource(source.value) ? "" : "Bitte eine HTTPS-Adresse eingeben.");
     for (const field of [name, role])
       field.oninput = () => field.setCustomValidity(field.value.trim() ? "" : "Bitte einen Wert eingeben.");
     row.querySelector("button").onclick = () => row.remove();
-    $8("person-list").append(row);
+    $9("person-list").append(row);
     if (!person) name.focus();
   }
-  $8("person-add").onclick = () => personRow();
+  $9("person-add").onclick = () => personRow();
   var newPosition;
   var childVK;
   var initialFields;
   function selectedStands() {
-    const ids = new Set(Array.from($8("stand-list").querySelectorAll("input:checked:enabled"), (c) => c.value));
+    const ids = new Set(Array.from($9("stand-list").querySelectorAll("input:checked:enabled"), (c) => c.value));
     return db.variants.filter((v) => ids.has(v.id));
   }
   function updateStands() {
     const selected = selectedStands();
-    const available = $8("stand-list").querySelectorAll("input:enabled").length;
+    const available = $9("stand-list").querySelectorAll("input:enabled").length;
     const all = available === selected.length;
-    $8("stand-all").hidden = available < 2;
-    $8("stand-all").textContent = all ? "Nur aktueller Stand" : "Alle verfügbaren";
-    $8("apply").disabled = !!editId && !selected.length;
-    $8("apply").textContent = !editId ? "Hinzufügen" : selected.length > 1 ? "Speichern (" + selected.length + ")" : "Speichern";
-    $8("stand-error").hidden = true;
-    $8("stand-help").textContent = !editId ? "Neue Einheit in „" + current().name + "“." : !selected.length ? "Wähle mindestens einen Stand aus." : "Nur geänderte Felder werden in die ausgewählten Stände übernommen.";
+    $9("stand-all").hidden = available < 2;
+    $9("stand-all").textContent = all ? "Nur aktueller Stand" : "Alle verfügbaren";
+    $9("apply").disabled = !!editId && !selected.length;
+    $9("apply").textContent = !editId ? "Hinzufügen" : selected.length > 1 ? "Speichern (" + selected.length + ")" : "Speichern";
+    $9("stand-error").hidden = true;
+    $9("stand-help").textContent = !editId ? "Neue Einheit in „" + current().name + "“." : !selected.length ? "Wähle mindestens einen Stand aus." : "Nur geänderte Felder werden in die ausgewählten Stände übernommen.";
   }
   function showStands(unit) {
-    const list = $8("stand-list");
+    const list = $9("stand-list");
     list.replaceChildren();
     list.hidden = !unit;
-    $8("stand-title").textContent = unit ? "Bearbeitet wird:" : "Stand";
+    $9("stand-title").textContent = unit ? "Bearbeitet wird:" : "Stand";
     if (unit)
       for (const stand of db.variants) {
         const match = stand.units.find((candidate) => candidate.id === unit.id);
@@ -8544,25 +8801,25 @@ Please report this to https://github.com/markedjs/marked.`;
       }
     updateStands();
   }
-  $8("stand-list").onchange = updateStands;
-  $8("stand-all").onclick = () => {
-    const selectAll = !!$8("stand-list").querySelector("input:enabled:not(:checked)");
-    for (const check2 of $8("stand-list").querySelectorAll("input:enabled"))
+  $9("stand-list").onchange = updateStands;
+  $9("stand-all").onclick = () => {
+    const selectAll = !!$9("stand-list").querySelector("input:enabled:not(:checked)");
+    for (const check2 of $9("stand-list").querySelectorAll("input:enabled"))
       check2.checked = selectAll || check2.value === db.current;
     updateStands();
   };
   function updateVK() {
-    const raw = $8("vk").value.trim();
+    const raw = $9("vk").value.trim();
     const value = raw === "" ? void 0 : Number(raw.replace(",", "."));
     const valid = value === void 0 || /^(?:\d+(?:[.,]\d{0,4})?|[.,]\d{1,4})$/.test(raw) && validVK(value);
-    $8("vk").setCustomValidity(
+    $9("vk").setCustomValidity(
       valid ? "" : "Bitte einen positiven Wert oder 0 mit bis zu vier Nachkommastellen eingeben (unter 1.000.000 VK)."
     );
-    $8("vk-children").textContent = formatVK(childVK);
-    $8("vk-total").textContent = valid && (value !== void 0 || childVK !== void 0) ? formatVK((value ?? 0) + (childVK ?? 0)) : "–";
+    $9("vk-children").textContent = formatVK(childVK);
+    $9("vk-total").textContent = valid && (value !== void 0 || childVK !== void 0) ? formatVK((value ?? 0) + (childVK ?? 0)) : "–";
     return value;
   }
-  $8("vk").oninput = updateVK;
+  $9("vk").oninput = updateVK;
   function edit(id = null, parentId = null, position = null) {
     newPosition = position;
     const unit = id ? get(id) : null, isRoot = id === rootId;
@@ -8576,24 +8833,24 @@ Please report this to https://github.com/markedjs/marked.`;
       !parentId || parentId === rootId ? "Sachgebiet" : p?.type === "Sachgebiet" ? "Jugendhaus" : "Angebot",
       { scope: parentId === rootId ? "Dezentral" : p?.scope || "Dezentral" }
     );
-    $8("editor-heading").textContent = unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
-    $8("type").replaceChildren(
+    $9("editor-heading").textContent = unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
+    $9("type").replaceChildren(
       ...Object.keys(types).filter((t) => isRoot ? t === "Abteilung" : t !== "Abteilung").map((t) => new Option(t, t))
     );
-    $8("type").disabled = isRoot;
-    for (const f of fields) $8(f).value = data[f] || "";
-    $8("vk").value = data.vk === void 0 ? "" : String(data.vk).replace(".", ",");
+    $9("type").disabled = isRoot;
+    for (const f of fields) $9(f).value = data[f] || "";
+    $9("vk").value = data.vk === void 0 ? "" : String(data.vk).replace(".", ",");
     childVK = unit ? vkTotals(units()).get(unit.id).subtotal : void 0;
     updateVK();
-    $8("staff-layout").value = data.staffLayout || "side";
-    $8("person-list").replaceChildren();
+    $9("staff-layout").value = data.staffLayout || "side";
+    $9("person-list").replaceChildren();
     data.people?.forEach(personRow);
     selectColor(data.color);
-    $8("name").setCustomValidity("");
-    $8("name").placeholder = data.type === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
-    $8("scope-label").hidden = $8("parent-label").hidden = isRoot;
-    $8("delete").hidden = !unit || isRoot;
-    $8("details").open = false;
+    $9("name").setCustomValidity("");
+    $9("name").placeholder = data.type === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
+    $9("scope-label").hidden = $9("parent-label").hidden = isRoot;
+    $9("delete").hidden = !unit || isRoot;
+    $9("details").open = false;
     if (!isRoot) {
       let append = function(u, depth = 0) {
         if (excluded.has(u.id)) return;
@@ -8606,69 +8863,69 @@ Please report this to https://github.com/markedjs/marked.`;
       append(get(rootId));
       for (const u of units()) if (!u.parent && u.id !== rootId) append(u);
       options.unshift(new Option("Ohne Zuordnung · frei platzieren", ""));
-      $8("parent").replaceChildren(...options);
-      $8("parent").value = data.parent || "";
+      $9("parent").replaceChildren(...options);
+      $9("parent").value = data.parent || "";
     }
     updateStaffChoice();
-    $8("code").placeholder = isRoot ? "z. B. Abteilungsleitung" : data.type === "Sachgebiet" ? "z. B. SG 01" : "Optional";
+    $9("code").placeholder = isRoot ? "z. B. Abteilungsleitung" : data.type === "Sachgebiet" ? "z. B. SG 01" : "Optional";
     showStands(unit);
     initialFields = unit ? readUnitForm(id, data.vk) : null;
-    $8("editor").showModal();
-    $8("editor").querySelector(".fields").scrollTop = 0;
-    $8("name").focus();
-    $8("name").select();
+    $9("editor").showModal();
+    $9("editor").querySelector(".fields").scrollTop = 0;
+    $9("name").focus();
+    $9("name").select();
   }
   function updateStaffChoice() {
-    $8("staff-label").hidden = $8("type").value !== "Stabsstelle" || !["", rootId].includes($8("parent").value);
+    $9("staff-label").hidden = $9("type").value !== "Stabsstelle" || !["", rootId].includes($9("parent").value);
   }
-  $8("type").onchange = () => {
+  $9("type").onchange = () => {
     updateStaffChoice();
     previewColor();
-    $8("code").placeholder = $8("type").value === "Sachgebiet" ? "z. B. SG 01" : "Optional";
-    $8("name").placeholder = $8("type").value === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
+    $9("code").placeholder = $9("type").value === "Sachgebiet" ? "z. B. SG 01" : "Optional";
+    $9("name").placeholder = $9("type").value === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
   };
-  $8("parent").onchange = () => {
-    $8("stand-error").hidden = true;
-    const parent = get($8("parent").value);
+  $9("parent").onchange = () => {
+    $9("stand-error").hidden = true;
+    const parent = get($9("parent").value);
     if (!editId && parent && parent.id !== rootId) {
-      $8("scope").value = parent.scope;
-      if ($8("type").value === "Sachgebiet")
-        $8("type").value = parent.type === "Sachgebiet" ? "Jugendhaus" : "Angebot";
+      $9("scope").value = parent.scope;
+      if ($9("type").value === "Sachgebiet")
+        $9("type").value = parent.type === "Sachgebiet" ? "Jugendhaus" : "Angebot";
       previewColor();
     }
     updateStaffChoice();
   };
-  $8("name").oninput = () => $8("name").setCustomValidity("");
+  $9("name").oninput = () => $9("name").setCustomValidity("");
   function readUnitForm(id, vk2) {
-    const u = { id, parent: id === rootId ? null : $8("parent").value || null };
+    const u = { id, parent: id === rootId ? null : $9("parent").value || null };
     if (vk2 !== void 0) u.vk = vk2;
     if (!editId && !u.parent && newPosition) u.position = newPosition;
-    for (const f of fields) u[f] = $8(f).value.trim();
-    const people = Array.from($8("person-list").children, (row) => ({
+    for (const f of fields) u[f] = $9(f).value.trim();
+    const people = Array.from($9("person-list").children, (row) => ({
       name: row.querySelector(".person-name").value.trim(),
       role: row.querySelector(".person-role").value.trim(),
       source: row.querySelector(".person-source").value.trim()
     }));
     if (people.length) u.people = people;
-    if (u.type === "Stabsstelle") u.staffLayout = $8("staff-layout").value;
-    const color = $8("unit-form").elements.color.value;
+    if (u.type === "Stabsstelle") u.staffLayout = $9("staff-layout").value;
+    const color = $9("unit-form").elements.color.value;
     if (color) u.color = color;
     return u;
   }
   function standError(text2) {
-    $8("stand-error").textContent = text2;
-    $8("stand-error").hidden = false;
-    $8("stand-error").scrollIntoView({ block: "nearest" });
+    $9("stand-error").textContent = text2;
+    $9("stand-error").hidden = false;
+    $9("stand-error").scrollIntoView({ block: "nearest" });
   }
-  $8("unit-form").onsubmit = (e) => {
+  $9("unit-form").onsubmit = (e) => {
     e.preventDefault();
-    if (!$8("name").value.trim()) {
-      $8("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
-      $8("name").reportValidity();
+    if (!$9("name").value.trim()) {
+      $9("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
+      $9("name").reportValidity();
       return;
     }
     const vk2 = updateVK();
-    if (!$8("vk").reportValidity()) return;
+    if (!$9("vk").reportValidity()) return;
     const id = editId || uid();
     const u = readUnitForm(id, vk2);
     const targets = editId ? selectedStands() : [current()];
@@ -8677,7 +8934,7 @@ Please report this to https://github.com/markedjs/marked.`;
       (key2) => JSON.stringify(initialFields[key2]) !== JSON.stringify(u[key2])
     ) : [];
     if (editId && !changed.length) {
-      $8("editor").close();
+      $9("editor").close();
       return;
     }
     if (changed.includes("parent") && u.parent) {
@@ -8692,7 +8949,7 @@ Please report this to https://github.com/markedjs/marked.`;
           );
       }
     }
-    $8("editor").close();
+    $9("editor").close();
     change(
       () => {
         if (!editId) return units().push(u);
@@ -8711,40 +8968,40 @@ Please report this to https://github.com/markedjs/marked.`;
     );
   };
   function popup({ title, text: text2 = "", ok = "Speichern", name = null, caption = "Bezeichnung", note = null, remove = false }, action) {
-    $8("pop-heading").textContent = title;
-    $8("open-chat-label").hidden = true;
-    $8("pop-text").hidden = !text2;
-    $8("pop-text").textContent = text2;
-    $8("pop-name-label").hidden = $8("pop-name").disabled = name === null;
-    $8("pop-label").textContent = caption;
-    $8("pop-name").value = name || "";
-    $8("pop-name").setCustomValidity("");
-    $8("pop-note-label").hidden = note === null;
-    $8("pop-note").value = note || "";
-    $8("pop-ok").textContent = ok;
-    $8("pop-ok").className = remove ? "btn danger" : "btn primary";
-    $8("pop-form").onsubmit = (e) => {
+    $9("pop-heading").textContent = title;
+    $9("open-chat-label").hidden = true;
+    $9("pop-text").hidden = !text2;
+    $9("pop-text").textContent = text2;
+    $9("pop-name-label").hidden = $9("pop-name").disabled = name === null;
+    $9("pop-label").textContent = caption;
+    $9("pop-name").value = name || "";
+    $9("pop-name").setCustomValidity("");
+    $9("pop-note-label").hidden = note === null;
+    $9("pop-note").value = note || "";
+    $9("pop-ok").textContent = ok;
+    $9("pop-ok").className = remove ? "btn danger" : "btn primary";
+    $9("pop-form").onsubmit = (e) => {
       e.preventDefault();
-      const value = $8("pop-name").value.trim();
+      const value = $9("pop-name").value.trim();
       if (name !== null && !value) {
-        $8("pop-name").setCustomValidity("Bitte einen Namen eingeben.");
-        $8("pop-name").reportValidity();
+        $9("pop-name").setCustomValidity("Bitte einen Namen eingeben.");
+        $9("pop-name").reportValidity();
         return;
       }
-      action(value, $8("pop-note").value.trim());
+      action(value, $9("pop-note").value.trim());
     };
-    $8("popup").showModal();
+    $9("popup").showModal();
     if (name !== null) {
-      $8("pop-name").focus();
-      $8("pop-name").select();
-    } else $8("popup").querySelector(".modalfoot [data-close]").focus();
+      $9("pop-name").focus();
+      $9("pop-name").select();
+    } else $9("popup").querySelector(".modalfoot [data-close]").focus();
   }
-  $8("pop-name").oninput = () => $8("pop-name").setCustomValidity("");
+  $9("pop-name").oninput = () => $9("pop-name").setCustomValidity("");
   function problem(text2) {
-    $8("pop-name").setCustomValidity(text2);
-    $8("pop-name").reportValidity();
+    $9("pop-name").setCustomValidity(text2);
+    $9("pop-name").reportValidity();
   }
-  $8("delete").onclick = () => removeUnit(editId);
+  $9("delete").onclick = () => removeUnit(editId);
   function removeUnit(id) {
     const u = get(id);
     if (!u || u.id === rootId) return;
@@ -8758,8 +9015,8 @@ Please report this to https://github.com/markedjs/marked.`;
         remove: true
       },
       () => {
-        $8("popup").close();
-        $8("editor").close();
+        $9("popup").close();
+        $9("editor").close();
         change(() => {
           for (const child of units()) if (child.parent === u.id) child.parent = u.parent;
           current().units = units().filter((x2) => x2.id !== u.id);
@@ -8768,7 +9025,7 @@ Please report this to https://github.com/markedjs/marked.`;
     );
   }
   var lastFreeId;
-  $8("unassigned").onclick = () => {
+  $9("unassigned").onclick = () => {
     const free = units().filter((u) => u.id !== rootId && !u.parent);
     const next = free[(free.findIndex((u) => u.id === lastFreeId) + 1) % free.length];
     if (next) {
@@ -8777,7 +9034,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
   };
   document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => b.closest("dialog").close());
-  var editor = $8("editor");
+  var editor = $9("editor");
   var pressedBackdrop = false;
   editor.addEventListener("pointerdown", (e) => {
     pressedBackdrop = e.target === editor && e.button === 0;
@@ -8786,7 +9043,7 @@ Please report this to https://github.com/markedjs/marked.`;
     if (pressedBackdrop && e.target === editor) editor.close();
     pressedBackdrop = false;
   });
-  $8("add").onclick = () => edit();
+  $9("add").onclick = () => edit();
   function activate(target) {
     const item = target.closest("[data-node],[data-add]");
     if (!item) return;
@@ -8873,10 +9130,10 @@ Please report this to https://github.com/markedjs/marked.`;
     ] : [
       add,
       paste,
-      ["fit", "Einpassen", () => $8("fit").click()],
+      ["fit", "Einpassen", () => $9("fit").click()],
       ["copy", "Variante", () => editStand(true)],
-      ["undo", "Rückgängig", undoStack.length && (() => $8("undo").click())],
-      ["redo", "Wiederholen", redoStack.length && (() => $8("redo").click())]
+      ["undo", "Rückgängig", undoStack.length && (() => $9("undo").click())],
+      ["redo", "Wiederholen", redoStack.length && (() => $9("redo").click())]
     ];
     showRing(actions, x2, y);
   }
@@ -8897,7 +9154,7 @@ Please report this to https://github.com/markedjs/marked.`;
   });
   var pointer = null;
   var blockClick = false;
-  var preview = $8("drag-preview");
+  var preview = $9("drag-preview");
   chart.addEventListener("click", (e) => {
     if ((!blockClick || !e.detail) && !ring.open) activate(e.target);
   });
@@ -9045,7 +9302,7 @@ Please report this to https://github.com/markedjs/marked.`;
     stage.classList.add("dragging");
     p.members = [...chart.querySelectorAll(".node")].filter((n) => p.reject.has(n.dataset.node));
     for (const n of p.members) n.classList.add("moving");
-    $8("notice").hidden = true;
+    $9("notice").hidden = true;
   }
   function updateDrag(p) {
     const { cx: x2, cy: y } = p;
@@ -9177,7 +9434,7 @@ Please report this to https://github.com/markedjs/marked.`;
     cancelDrag();
     ring.close();
   });
-  $8("stands").addEventListener(
+  $9("stands").addEventListener(
     "wheel",
     (e) => {
       const strip = e.currentTarget;
@@ -9248,7 +9505,7 @@ Please report this to https://github.com/markedjs/marked.`;
           problem("Dieser Name ist bereits vergeben.");
           return;
         }
-        $8("popup").close();
+        $9("popup").close();
         if (copy2) {
           baseId = from.id;
           mode = "chart";
@@ -9270,7 +9527,7 @@ Please report this to https://github.com/markedjs/marked.`;
       }
     );
   }
-  $8("copy").onclick = () => editStand(true);
+  $9("copy").onclick = () => editStand(true);
   function removeStand(v) {
     const base = v.id === "ist";
     popup(
@@ -9281,7 +9538,7 @@ Please report this to https://github.com/markedjs/marked.`;
         remove: true
       },
       () => {
-        $8("popup").close();
+        $9("popup").close();
         if (base && db.current === "ist") autoFit = true;
         change(
           () => {
@@ -9298,26 +9555,26 @@ Please report this to https://github.com/markedjs/marked.`;
       }
     );
   }
-  $8("undo").onclick = $8("undo-small").onclick = () => historyMove(undoStack, redoStack);
-  $8("redo").onclick = $8("redo-small").onclick = () => historyMove(redoStack, undoStack);
-  $8("show-chart").onclick = () => {
+  $9("undo").onclick = $9("undo-small").onclick = () => historyMove(undoStack, redoStack);
+  $9("redo").onclick = $9("redo-small").onclick = () => historyMove(redoStack, undoStack);
+  $9("show-chart").onclick = () => {
     mode = "chart";
     render();
   };
-  $8("show-compare").onclick = () => {
+  $9("show-compare").onclick = () => {
     mode = "compare";
     render();
   };
-  $8("base").onchange = () => {
-    baseId = $8("base").value;
+  $9("base").onchange = () => {
+    baseId = $9("base").value;
     compare();
   };
   function compare() {
     const curr = current(), others = db.variants.filter((v) => v !== curr);
     const base = others.find((v) => v.id === baseId) || others[0];
     baseId = base.id;
-    $8("base").replaceChildren(...others.map((v) => new Option(v.name, v.id)));
-    $8("base").value = base.id;
+    $9("base").replaceChildren(...others.map((v) => new Option(v.name, v.id)));
+    $9("base").value = base.id;
     const before = new Map(base.units.map((u) => [u.id, u])), after = new Map(curr.units.map((u) => [u.id, u]));
     const changes = [];
     function addChange(name, prop, left, right, id) {
@@ -9368,22 +9625,22 @@ Please report this to https://github.com/markedjs/marked.`;
       }
     const count = (v) => v.units.filter((u) => u.type === "Sachgebiet").length;
     const heading = "<table><thead><tr><th>Merkmal / Einheit</th><th>" + esc(base.name) + "</th><th>" + esc(curr.name) + "</th></tr></thead><tbody>";
-    $8("comparison").innerHTML = heading + "<tr><td>Sachgebiete</td><td>" + count(base) + "</td><td>" + count(curr) + "</td></tr>" + (changes.join("") || '<tr><td colspan="3">Keine Unterschiede bei Struktur und Aufgaben.</td></tr>') + "</tbody></table>";
-    $8("question").hidden = !curr.note;
-    $8("question").textContent = curr.note;
+    $9("comparison").innerHTML = heading + "<tr><td>Sachgebiete</td><td>" + count(base) + "</td><td>" + count(curr) + "</td></tr>" + (changes.join("") || '<tr><td colspan="3">Keine Unterschiede bei Struktur und Aufgaben.</td></tr>') + "</tbody></table>";
+    $9("question").hidden = !curr.note;
+    $9("question").textContent = curr.note;
   }
-  $8("comparison").onclick = (e) => {
+  $9("comparison").onclick = (e) => {
     const b = e.target.closest("[data-edit]");
     if (b) edit(b.dataset.edit);
   };
   function closeMenus() {
-    $8("file-menu").hidden = true;
-    $8("files").setAttribute("aria-expanded", false);
+    $9("file-menu").hidden = true;
+    $9("files").setAttribute("aria-expanded", false);
   }
   document.addEventListener("click", (e) => {
     const button = e.target.closest("#files");
     if (button) {
-      const menu = $8(button.getAttribute("aria-controls")), opening = menu.hidden;
+      const menu = $9(button.getAttribute("aria-controls")), opening = menu.hidden;
       closeMenus();
       menu.hidden = !opening;
       button.setAttribute("aria-expanded", opening);
@@ -9410,11 +9667,11 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     if (k === "z" || k === "y") {
       e.preventDefault();
-      $8(k === "y" || e.shiftKey ? "redo" : "undo").click();
+      $9(k === "y" || e.shiftKey ? "redo" : "undo").click();
     }
     if (k === "s") {
       e.preventDefault();
-      $8("save").click();
+      $9("save").click();
     }
   });
   function download(blob, name) {
@@ -9434,11 +9691,11 @@ Please report this to https://github.com/markedjs/marked.`;
     const blob = new Blob([json], { type: "application/json" });
     if (blob.size > projectLimit) {
       const message = selected?.size ? "Die Datei wäre größer als 15 MB. Wähle weniger Gespräche aus." : "Das Projekt überschreitet die maximale Dateigröße von 15 MB.";
-      if ($8("save-options").open) $8("save-description").textContent = message;
+      if ($9("save-options").open) $9("save-description").textContent = message;
       else notify(message);
       return;
     }
-    $8("save-options").close();
+    $9("save-options").close();
     if (desktop2) {
       const saved = await desktop2.save(json);
       if (saved !== null) notify(saved ? "Projekt gespeichert" : "Speichern fehlgeschlagen");
@@ -9447,32 +9704,32 @@ Please report this to https://github.com/markedjs/marked.`;
     download(blob, "OrgadO - " + get(rootId).name + (selected?.size ? " mit KI-Verlauf" : "") + ".json");
   }
   function selectedChats() {
-    return new Set(Array.from($8("save-conversations").querySelectorAll("input:checked"), (c) => c.value));
+    return new Set(Array.from($9("save-conversations").querySelectorAll("input:checked"), (c) => c.value));
   }
   function updateSaveOptions() {
-    const include = $8("save-with-chats").checked;
+    const include = $9("save-with-chats").checked;
     const count = selectedChats().size;
-    $8("save-conversations").hidden = !include;
-    $8("save-confirm").disabled = include && !count;
-    $8("save-description").textContent = !include ? "Alle Stände werden ohne KI-Verlauf gespeichert." : !count ? "Wähle mindestens ein Gespräch aus." : "Alle Stände und " + count + (count === 1 ? " Gespräch" : " Gespräche") + " werden gespeichert.";
+    $9("save-conversations").hidden = !include;
+    $9("save-confirm").disabled = include && !count;
+    $9("save-description").textContent = !include ? "Alle Stände werden ohne KI-Verlauf gespeichert." : !count ? "Wähle mindestens ein Gespräch aus." : "Alle Stände und " + count + (count === 1 ? " Gespräch" : " Gespräche") + " werden gespeichert.";
   }
-  $8("save-form").onchange = updateSaveOptions;
-  $8("save-form").onsubmit = (e) => {
+  $9("save-form").onchange = updateSaveOptions;
+  $9("save-form").onsubmit = (e) => {
     e.preventDefault();
-    const include = $8("save-with-chats").checked;
+    const include = $9("save-with-chats").checked;
     const selected = selectedChats();
     if (include && !selected.size) return;
     saveProject(include ? selected : null).catch(() => {
-      $8("save-description").textContent = "Der ausgewählte Verlauf kann nicht gespeichert werden. Prüfe die Auswahl.";
+      $9("save-description").textContent = "Der ausgewählte Verlauf kann nicht gespeichert werden. Prüfe die Auswahl.";
     });
   };
-  $8("save").onclick = () => {
+  $9("save").onclick = () => {
     const choices = agent.archive.choices();
     if (!choices.length) return saveProject();
-    $8("save-summary").textContent = get(rootId).name + " · " + db.variants.length + (db.variants.length === 1 ? " Stand" : " Stände");
-    $8("save-with-chats").checked = false;
-    $8("save-chat-list").replaceChildren();
-    $8("save-other-list").replaceChildren();
+    $9("save-summary").textContent = get(rootId).name + " · " + db.variants.length + (db.variants.length === 1 ? " Stand" : " Stände");
+    $9("save-with-chats").checked = false;
+    $9("save-chat-list").replaceChildren();
+    $9("save-other-list").replaceChildren();
     for (const chat of choices) {
       const row = document.createElement("label");
       row.className = "save-check";
@@ -9486,16 +9743,16 @@ Please report this to https://github.com/markedjs/marked.`;
       info.textContent = (chat.active ? "Aktuell · " : "") + chat.stand + " · " + new Date(chat.time).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
       title.append(info);
       row.append(input, title);
-      $8(chat.linked ? "save-chat-list" : "save-other-list").append(row);
+      $9(chat.linked ? "save-chat-list" : "save-other-list").append(row);
     }
-    $8("save-other").hidden = !$8("save-other-list").childElementCount;
-    $8("save-other").open = !$8("save-chat-list").childElementCount;
+    $9("save-other").hidden = !$9("save-other-list").childElementCount;
+    $9("save-other").open = !$9("save-chat-list").childElementCount;
     updateSaveOptions();
-    $8("save-options").showModal();
-    $8("save-options").querySelector(".fields").scrollTop = 0;
-    $8("save-with-chats").focus();
+    $9("save-options").showModal();
+    $9("save-options").querySelector(".fields").scrollTop = 0;
+    $9("save-with-chats").focus();
   };
-  $8("export").onclick = () => {
+  $9("export").onclick = () => {
     const svg = chart.cloneNode(true);
     svg.querySelectorAll(".adder,.outline,.free").forEach((el) => el.remove());
     svg.querySelectorAll("g").forEach((el) => {
@@ -9524,18 +9781,18 @@ Please report this to https://github.com/markedjs/marked.`;
   }
   window.addEventListener("beforeprint", () => printBounds(mainBounds));
   window.addEventListener("afterprint", () => printBounds(layout));
-  $8("print").onclick = () => {
+  $9("print").onclick = () => {
     closeMenus();
     window.print();
   };
   function replaceProject(project, history = null) {
     clipboard = null;
     const previous = agent.archive.bookmark();
-    $8("popup").close();
+    $9("popup").close();
     autoFit = true;
     mode = "chart";
     fullRows = false;
-    $8("orient").setAttribute("aria-pressed", "false");
+    $9("orient").setAttribute("aria-pressed", "false");
     baseId = null;
     change(
       () => {
@@ -9548,7 +9805,7 @@ Please report this to https://github.com/markedjs/marked.`;
     agent.openProject(history);
   }
   var replaceInfo = "Das aktuelle Projekt wird ersetzt. Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
-  $8("new").onclick = () => popup(
+  $9("new").onclick = () => popup(
     {
       title: "Leeres Projekt",
       caption: "Name der Abteilung",
@@ -9558,16 +9815,16 @@ Please report this to https://github.com/markedjs/marked.`;
     },
     (name) => replaceProject(start(name))
   );
-  $8("demo").onclick = () => popup(
+  $9("demo").onclick = () => popup(
     { title: "Beispiel laden?", text: replaceInfo, ok: "Beispiel laden" },
     () => replaceProject(example())
   );
-  $8("load").onclick = () => {
-    $8("upload").value = "";
-    $8("upload").click();
+  $9("load").onclick = () => {
+    $9("upload").value = "";
+    $9("upload").click();
   };
-  $8("upload").onchange = async () => {
-    const file = $8("upload").files[0];
+  $9("upload").onchange = async () => {
+    const file = $9("upload").files[0];
     if (!file) return;
     try {
       if (file.size > projectLimit) throw Error();
@@ -9587,20 +9844,20 @@ Please report this to https://github.com/markedjs/marked.`;
           text: "„" + file.name + "“ mit " + project.variants.length + (project.variants.length === 1 ? " Stand" : " Ständen") + " öffnen? " + warning2 + replaceInfo,
           ok: "Öffnen"
         },
-        () => replaceProject(project, history && $8("open-with-chats").checked ? history : null)
+        () => replaceProject(project, history && $9("open-with-chats").checked ? history : null)
       );
       if (history) {
         const count = history.threads.length;
-        $8("open-chat-label").hidden = false;
-        $8("open-with-chats").checked = true;
-        $8("open-chat-count").textContent = "KI-Verlauf lokal übernehmen (" + count + (count === 1 ? " Gespräch)" : " Gespräche)");
+        $9("open-chat-label").hidden = false;
+        $9("open-with-chats").checked = true;
+        $9("open-chat-count").textContent = "KI-Verlauf lokal übernehmen (" + count + (count === 1 ? " Gespräch)" : " Gespräche)");
       }
     } catch {
       notify("Die Datei ist kein lesbares OrgadO-Projekt. Der aktuelle Stand bleibt erhalten.");
     }
   };
-  if (desktop2) $8("save-state").textContent = "Automatische Sicherung auf diesem PC";
-  if (!restored) $8("save-state").textContent = "Als Datei speichern";
+  if (desktop2) $9("save-state").textContent = "Automatische Sicherung auf diesem PC";
+  if (!restored) $9("save-state").textContent = "Als Datei speichern";
   render();
   if (desktop2?.update) enableUpdates(desktop2, agent, notify);
   if (!desktop2 && location.protocol !== "file:") enableInstallation();

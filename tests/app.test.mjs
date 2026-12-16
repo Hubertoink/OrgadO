@@ -1389,6 +1389,95 @@ test("VK bearbeiten, summieren, verschieben, ausblenden, exportieren und verglei
   }
 });
 
+test("Offene Fragen direkt beantworten, gemeinsam prüfen und nach Fehler genau einmal erneut senden", async (t) => {
+  const calls = [];
+  const instance = appServer(async (url, options) => {
+    if (url.includes("/models/")) return Response.json({ id: "gpt-6.2-sol" });
+    calls.push(JSON.parse(options.body));
+    if (calls.length === 2) return Response.json({}, { status: 429 });
+    const text =
+      calls.length === 1
+        ? "## Einschätzung\n\n- Klare Leitung\n\n## Offene Fragen\n\n- Wer übernimmt die **Leitung**?\n- Wie viele VK fehlen?\n- Soll JAM stadtweit arbeiten?"
+        : calls.length === 3
+          ? "## Rückfragen\n\n1. Wer entscheidet?\n2. Bis wann?"
+          : "## Offene Fragen\n\nWer vertritt?\nWo ist der Standort?";
+    return Response.json({ output: [{ type: "message", content: [{ text }] }] });
+  });
+  instance.listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  t.after(() => instance.close());
+  const { page, l } = await setup(t, {}, "http://127.0.0.1:" + instance.address().port + "/");
+  await l("#assistant").click();
+  await l("#agent-setup").click();
+  await l("#agent-key").fill("sk-test-fixture");
+  await l("#agent-connect").click();
+  await l("#agent-input").fill("Prüfe die Variante");
+  await l("#agent-send").click();
+  const lines = l("#agent-log .reply-line"),
+    fields = l("#agent-log [data-question] textarea");
+  await lines.first().waitFor();
+  assert.equal(await lines.count(), 3);
+  await lines.first().locator("strong").click();
+  await fields.first().fill("Vorläufig");
+  await fields.first().press("Enter");
+  assert.equal(calls.length, 1);
+  await fields.first().press("Escape");
+  assert.ok(await fields.first().isHidden());
+  await lines.first().locator("button").press("Enter");
+  await fields.first().fill("Die Abteilungsleitung");
+  await lines.nth(1).click();
+  await fields.nth(1).fill("   ");
+  await l("#agent-close").click();
+  await l("#assistant").click();
+  assert.equal(await fields.first().inputValue(), "Die Abteilungsleitung");
+  await l("#agent-clear").click();
+  assert.ok(await l("#reply-summary").isHidden());
+  await l("#agent-history").click();
+  await l("#chat-list strong").first().click();
+  await l("#reply-summary").waitFor();
+  assert.equal(await fields.first().inputValue(), "Die Abteilungsleitung");
+  await l(".answer header button").click();
+  await l("#reader-body .reply-line").last().click();
+  await l("#reader-body textarea").last().fill("Ja, mit stadtweiter Reserve.");
+  await l("#reader-replies").click();
+  assert.ok(await l("#reply-preview").isVisible());
+  assert.match(await l("#reply-summary summary").textContent(), /2 Antworten/);
+  assert.doesNotMatch(await l("#reply-preview").textContent(), /VK fehlen|Vorläufig/);
+  assert.doesNotMatch(
+    await page.evaluate(() => localStorage.getItem("orgado.chats.1")),
+    /Die Abteilungsleitung|stadtweiter Reserve/,
+  );
+  assert.equal(calls.length, 1);
+  assert.ok(await l("#agent-send").isEnabled());
+  await l("#agent-input").fill("Bitte überarbeiten.");
+  await l("#agent-send").click();
+  await l(".error").waitFor();
+  assert.equal(await fields.last().inputValue(), "Ja, mit stadtweiter Reserve.");
+  assert.equal(await l("#agent-input").inputValue(), "Bitte überarbeiten.");
+  await l("#agent-send").click();
+  await l(".answer").nth(1).waitFor();
+  assert.equal(calls.length, 3);
+  const sent = calls[2].input.at(-1).content;
+  assert.equal(calls[1].input.at(-1).content, sent);
+  assert.match(
+    sent,
+    /Wer übernimmt die Leitung\?.*Die Abteilungsleitung.*Soll JAM stadtweit arbeiten\?.*stadtweiter Reserve.*Bitte überarbeiten\./s,
+  );
+  assert.doesNotMatch(sent, /VK fehlen|Vorläufig/);
+  assert.equal((sent.match(/stadtweiter Reserve/g) || []).length, 1);
+  assert.equal(await lines.count(), 5);
+  assert.equal(await l(".user").count(), 2);
+  assert.ok(await l("#reply-summary").isHidden());
+  assert.ok(await l("#agent-send").isDisabled());
+  await lines.last().click();
+  await fields.last().fill("Freitag");
+  await l("#agent-send").click();
+  await l(".answer").nth(2).waitFor();
+  assert.equal(await l(".answer").last().locator(".reply-line").count(), 2);
+  assert.match(calls[3].input.at(-1).content, /Bis wann\?.*Freitag/s);
+  assert.doesNotMatch(calls[3].input.at(-1).content, /Leitung|Reserve|überarbeiten/);
+});
+
 test("Beratungsauftrag liefert getrennte Würdigung und Entwurf mit Leseansicht, Export und berechneten Kennzahlen", async (t) => {
   const review = {
     verdict: "**Fünf Bezirke prüfen.** Die Zahl allein genügt nicht.",
@@ -1457,6 +1546,7 @@ test("Beratungsauftrag liefert getrennte Würdigung und Entwurf mit Leseansicht,
   assert.equal(await l(".report ol li").count(), 2);
   assert.equal(await l(".report table th").count(), 3);
   assert.equal(await l(".report strong").first().textContent(), "Fünf Bezirke prüfen.");
+  assert.match(await l(".report .reply-line").textContent(), /Wer entscheidet bei Engpässen/);
   assert.match(await l(".proposal table").textContent(), /8 \/ 1 \/ 0/);
   assert.match(await l(".proposal li").last().textContent(), /SG 01 · Nord → 58.5.8 · Querschnitt/);
   const pos = await l(".answer header").boundingBox(),
@@ -1585,7 +1675,7 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   await l("#agent-close").click();
   await l('[data-stand="v2"]').click();
   await l("#assistant").click();
-  await complete("**Prüfung** läuft");
+  await complete("**Prüfung** läuft\n\n## Offene Fragen\n\n- Wie weiter?");
   await l("#agent-close").click();
   await l("#show-compare").click();
   await l("#assistant").click();
@@ -1642,6 +1732,8 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   await l("#agent-input").waitFor();
   assert.equal(await l("#agent-status").textContent(), "OpenAI · gpt-6.2-sol");
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(sessionStorage)), /sk-test-fixture/);
+  await l("#agent-log .reply-line").click();
+  await l("#agent-log [data-question] textarea").fill("Neue Variante prüfen");
   await ask("Fortsetzung");
   assert.equal(requests.at(-1).input[1].content, "Erster Auftrag");
   assert.doesNotMatch(JSON.stringify(requests.at(-1).input), /Zweiter Auftrag/);
@@ -1653,6 +1745,7 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   assert.ok(await l("#agent-progress").isHidden());
   assert.equal(await l(".live-answer").count(), 0);
   assert.equal(await l("#agent-input").inputValue(), "Fortsetzung");
+  assert.equal(await l("#agent-log [data-question] textarea").inputValue(), "Neue Variante prüfen");
   await l("#agent-history").click();
   await l("#chat-list .danger").first().click();
   await l("#chat-list .danger").first().click();

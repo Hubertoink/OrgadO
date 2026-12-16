@@ -4,6 +4,7 @@ import { chatArchive } from "./chat-history.js";
 import { chatView } from "./chat-view.js";
 import { liveAnswer, receive } from "./chat-stream.js";
 import { renderReport } from "./report.js";
+import { questionReplies } from "./question-replies.js";
 import { layoutChart } from "./layout.js";
 import { attachFiles } from "./attachments.js";
 import { prepareVariant, prepareImport } from "./proposal.js";
@@ -112,6 +113,7 @@ export function initAgent(current, variants, createVariant) {
   const effort = $("agent-effort"),
     web = $("agent-web"),
     people = $("agent-people");
+  const replies = questionReplies(update);
   const attachments = attachFiles(update, () => session && config.hidden && !controller && pane.open);
   const archive = chatArchive(restore);
   const view = chatView(archive);
@@ -241,6 +243,9 @@ export function initAgent(current, variants, createVariant) {
     e.preventDefault();
     toggle(false);
   };
+  function composedText() {
+    return [replies.message(), input.value.trim()].filter(Boolean).join("\n\n");
+  }
   function update() {
     $("agent-disconnect").hidden = !session && !connection.saved();
     $("agent-disconnect").textContent = connection.saved() ? "Verbindung löschen" : "Trennen";
@@ -287,8 +292,15 @@ export function initAgent(current, variants, createVariant) {
         (people.checked ? " einschließlich Personen." : " ohne Personenfelder.")
       : "OpenAI erhält den Chat ohne Projektdaten. Varianten sind hier nicht verfügbar.";
     attachments.disable(!session || !!controller);
+    const count = replies.refresh(!!controller, !!session);
+    const tooLong = composedText().length > 30000;
+    $("reply-limit").hidden = !tooLong;
+    $("agent-send").querySelector("span").textContent = count ? "Gesammelt senden" : "Senden";
     $("agent-send").disabled =
-      !session || attachments.busy || (!input.value.trim() && !attachments.names().length);
+      !session ||
+      attachments.busy ||
+      tooLong ||
+      (!count && !input.value.trim() && !attachments.names().length);
     $("agent-send").hidden = !!controller;
     $("agent-stop").hidden = !controller;
     $("agent-history").disabled = $("agent-clear").disabled = !!controller;
@@ -297,11 +309,14 @@ export function initAgent(current, variants, createVariant) {
     $("agent-connect").disabled = initializing || !!controller || !app;
     $("agent-back").disabled = !!controller;
     $("agent-disconnect").disabled = !!controller;
-    input.placeholder = session
-      ? attachments.names().length
-        ? "Ohne Nachricht senden, um die Vorlage zu analysieren …"
-        : "Frage stellen oder Datei einfügen …"
-      : "Zum Chatten zuerst die KI einrichten.";
+    input.placeholder =
+      session && count
+        ? "Optional etwas zu den Antworten ergänzen …"
+        : session
+          ? attachments.names().length
+            ? "Ohne Nachricht senden, um die Vorlage zu analysieren …"
+            : "Frage stellen oder Datei einfügen …"
+          : "Zum Chatten zuerst die KI einrichten.";
   }
   function stop() {
     controller?.abort();
@@ -311,6 +326,7 @@ export function initAgent(current, variants, createVariant) {
   }
   function clear(keepAttachments = false, reset = true) {
     restoreId++;
+    replies.reset();
     if (reset) archive.reset();
     stop();
     history = [];
@@ -358,7 +374,7 @@ export function initAgent(current, variants, createVariant) {
           end: result.text.length,
         });
     }
-    renderReport(entry, result, turn.attachment);
+    replies.bind(renderReport(entry, result, turn.attachment), turn);
     if (result.plan) {
       if (allowPlan) {
         try {
@@ -563,14 +579,15 @@ export function initAgent(current, variants, createVariant) {
   $("agent-compose").onsubmit = async (e) => {
     e.preventDefault();
     const attached = attachments.parts();
+    const draft = input.value;
     const content =
-      input.value.trim() ||
+      composedText() ||
       (attached.length
         ? scope.value === "none"
           ? "Was ist in der Vorlage zu erkennen?"
           : "Lege aus der Vorlage ein Organigramm als neue Variante an. Frage bei Unklarheiten nach."
         : "");
-    if (!content || controller || !session || attachments.busy) return;
+    if (!content || content.length > 30000 || controller || !session || attachments.busy) return;
     const version = JSON.stringify(current());
     const stands = [current()];
     if (scope.value === "all") stands.push(...variants().filter((v) => v.id !== current().id));
@@ -618,11 +635,12 @@ export function initAgent(current, variants, createVariant) {
       progress = live.finish();
       answerEntry = answer(turn, version, version === JSON.stringify(current()));
       archive.add(turn, chatSettings());
+      replies.sent();
     } catch (error) {
       if (!active.signal.aborted) message("Anfrage fehlgeschlagen", error.message, "error");
       if (outgoing.isConnected) {
         outgoing.remove();
-        input.value = content;
+        input.value = draft;
         update();
       }
     } finally {
@@ -659,8 +677,7 @@ export function initAgent(current, variants, createVariant) {
   }
   return {
     refresh: update,
-    hasPendingInput: () =>
-      !!(controller || input.value.trim() || attachments.busy || attachments.names().length),
+    hasPendingInput: () => !!(controller || composedText() || attachments.busy || attachments.names().length),
     archive,
     openProject: (history) => archive.openProject(history, chatSettings()),
   };
