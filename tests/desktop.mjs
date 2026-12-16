@@ -94,6 +94,9 @@ for (const restart of [false, true]) {
       await l("options").locator("summary").click();
       await l("effort").selectOption("xhigh");
       await l("web").uncheck();
+      await page.locator("#chat-dock").click();
+      await page.locator("#plus").click();
+      assert.ok(await page.locator("#agent.docked").isVisible());
       for (const name of ["Arbeitsstand.json", "Chatverlauf.json", "Export.json"])
         assert.doesNotMatch(await readFile(join(profile, name), "utf8"), /sk-orgado-fixture/);
       console.log("Verschlüsselte Speicherung, Modellwechsel und abgelehnter Ersatzschlüssel OK");
@@ -104,6 +107,9 @@ for (const restart of [false, true]) {
       assert.equal(await page.locator('[data-node="root"] .vk-badge').textContent(), "Σ 0,875 VK");
       console.log("Stellenanteile und Anzeigeschalter nach Neustart OK");
       await page.locator("#assistant").click();
+      assert.ok(await page.locator("#agent.docked").isVisible());
+      assert.equal(await l("input").evaluate((el) => getComputedStyle(el).fontSize), "14px");
+      console.log("Andocken und feste Chatgröße nach Neustart OK");
       assert.match(await page.locator("#agent-log").textContent(), /Jugendförderung/);
       console.log("Chat nach Neustart wiederhergestellt");
       await l("input").waitFor();

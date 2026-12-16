@@ -108,7 +108,9 @@ OrgadO merkt sich Modell, Analysetiefe, Websuche, Kontext und Personenfreigabe l
 
 ### Chatverlauf
 
-Mit **Chat vergrößern** in der Kopfzeile wechselst du zwischen Seitenansicht und voller Fensterbreite. In der Seitenansicht kannst du den linken Rand ziehen oder dort mit den Pfeiltasten die Breite ändern. Ein Doppelklick setzt die Breite zurück. **A−** und **A+** ändern die Schriftgröße für das Gespräch und den Verlauf. Ein Klick auf die Zahl setzt die Schrift auf die Standardgröße zurück. OrgadO merkt sich die Ansicht auf diesem Gerät.
+Mit **KI-Assistent rechts andocken** in der Kopfzeile des Chats bleibt das Organigramm links bedienbar. Du kannst zoomen, Einheiten bearbeiten und Varianten vergleichen, während rechts die Antwort erscheint. **KI-Assistent lösen** öffnet den Chat wieder über der Arbeitsfläche. Auf schmalen Bildschirmen wechselt OrgadO vorübergehend in diese Ansicht.
+
+Mit **Chat vergrößern** wechselst du zur vollen Fensterbreite und wieder zurück. Ziehe den linken Rand oder nutze dort die Pfeiltasten, um die Breite zu ändern. Ein Doppelklick setzt die Breite zurück. OrgadO merkt sich die Ansicht auf diesem Gerät. Gespräch und Verlauf verwenden eine feste Schriftgröße von 14 px.
 
 Die drei Punkte zeigen die Wartezeit bis zur ersten Textausgabe. Während die Antwort eintrifft, baut sich der Text abschnittsweise auf. Du kannst im Chat nach oben scrollen, um frühere Passagen zu lesen, oder mit **Stoppen** die Anfrage abbrechen. Varianten lassen sich erst nach der Prüfung des vollständigen Entwurfs übernehmen.
 

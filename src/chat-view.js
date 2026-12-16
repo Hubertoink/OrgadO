@@ -19,39 +19,53 @@ function readingPosition() {
   const fraction = (y - before.top) / Math.max(before.height, 1);
   return () => {
     const after = item.getBoundingClientRect();
-    area.scrollTop += after.top + fraction * after.height - y;
+    area.scrollTop += after.top + fraction * after.height - y + box.top - area.getBoundingClientRect().top;
   };
 }
 
 export function chatView(archive) {
   const pane = $("agent"),
     grip = $("chat-grip"),
+    dock = $("chat-dock"),
     expand = $("chat-expand");
+  const wide = matchMedia("(min-width: 770px)");
   const prefs = archive.preferences().view;
   let full = prefs?.full === true,
-    width = Number.isInteger(prefs?.width) ? prefs.width : 560,
-    size = Number.isInteger(prefs?.size) ? clamp(prefs.size, 14, 22) : 15;
-  const save = () => archive.setPreferences({ view: { full, width, size } });
-  const limit = () => Math.max(480, innerWidth - 48);
+    pinned = prefs?.docked === true,
+    width = Number.isInteger(prefs?.width) ? prefs.width : 560;
+  const save = () => archive.setPreferences({ view: { full, width, docked: pinned } });
+  const docked = () => pinned && !full && wide.matches;
+  const minimum = () => (docked() ? 350 : 480);
+  const limit = () => (docked() ? innerWidth - 420 : Math.max(480, innerWidth - 48));
+  const show = () => (docked() ? pane.show() : pane.showModal());
   function resize(value) {
-    const actual = clamp(value, 480, limit());
+    const actual = clamp(value, minimum(), limit());
     pane.style.setProperty("--chat-width", actual + "px");
-    grip.setAttribute("aria-valuemin", 480);
+    grip.setAttribute("aria-valuemin", minimum());
     grip.setAttribute("aria-valuemax", limit());
     grip.setAttribute("aria-valuenow", actual);
   }
   function draw() {
+    // Switching between show() and showModal() requires a closed dialog.
+    const reopen = pane.open && pane.classList.contains("docked") !== docked();
+    const focus = document.activeElement;
+    if (reopen) pane.close();
+    pane.classList.toggle("docked", docked());
+    dock.hidden = !wide.matches;
+    dock.title = docked() ? "KI-Assistent lösen" : "KI-Assistent rechts andocken";
+    dock.setAttribute("aria-label", dock.title);
+    dock.setAttribute("aria-pressed", docked());
+    dock.innerHTML = icon(docked() ? "undock" : "dock");
     pane.classList.toggle("expanded", full);
     expand.setAttribute("aria-expanded", full);
     expand.innerHTML = icon(full ? "shrink" : "fit");
     expand.title = full ? "Zurück zur Seitenansicht" : "Chat vergrößern";
     expand.setAttribute("aria-label", expand.title);
-    document.documentElement.style.setProperty("--chat-size", size + "px");
-    $("chat-size").textContent = size;
-    $("chat-size").setAttribute("aria-label", "Schriftgröße " + size + " Pixel, auf 15 zurücksetzen");
-    $("chat-smaller").disabled = size === 14;
-    $("chat-larger").disabled = size === 22;
     resize(width);
+    if (reopen) {
+      show();
+      if (pane.contains(focus) && !focus.hidden) focus.focus({ preventScroll: true });
+    }
   }
   function change(action) {
     const restore = readingPosition();
@@ -71,16 +85,20 @@ export function chatView(archive) {
         { duration: 160, easing: "ease-out" },
       );
   };
-  $("chat-smaller").onclick = () => change(() => size--);
-  $("chat-larger").onclick = () => change(() => size++);
-  $("chat-size").onclick = () => change(() => (size = 15));
+  dock.onclick = () =>
+    change(() => {
+      pinned = !docked();
+      full = false;
+    });
   grip.ondblclick = () => change(() => (width = 560));
   grip.onkeydown = (event) => {
     const current = pane.offsetWidth;
-    const value = { ArrowLeft: current + 40, ArrowRight: current - 40, Home: 480, End: limit() }[event.key];
+    const value = { ArrowLeft: current + 40, ArrowRight: current - 40, Home: minimum(), End: limit() }[
+      event.key
+    ];
     if (typeof value !== "number") return;
     event.preventDefault();
-    change(() => (width = clamp(value, 480, limit())));
+    change(() => (width = clamp(value, minimum(), limit())));
   };
   let drag;
   grip.onpointerdown = (event) => {
@@ -90,7 +108,7 @@ export function chatView(archive) {
   };
   grip.onpointermove = (event) => {
     if (!drag || !grip.hasPointerCapture(event.pointerId)) return;
-    width = clamp(Math.round(drag.width + drag.start - event.clientX), 480, limit());
+    width = clamp(Math.round(drag.width + drag.start - event.clientX), minimum(), limit());
     resize(width);
     drag.restore();
   };
@@ -99,5 +117,17 @@ export function chatView(archive) {
     save();
   };
   window.addEventListener("resize", () => resize(width));
+  function adapt() {
+    const other = document.querySelector("dialog:modal:not(#agent)");
+    if (other && pane.open) {
+      other.addEventListener("close", adapt, { once: true });
+      return;
+    }
+    const restore = readingPosition();
+    draw();
+    restore();
+  }
+  wide.addEventListener("change", adapt);
   draw();
+  return { show };
 }

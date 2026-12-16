@@ -8,6 +8,7 @@
   color: white;
 }
 #agent {
+  container: chat / inline-size;
   position: fixed;
   inset: 0 0 0 auto;
   margin: 0 0 0 auto;
@@ -59,20 +60,39 @@
 #agent.expanded #chat-grip {
   display: none;
 }
-#agent .chat-size {
-  display: flex;
-  align-items: center;
-  border-right: 1px solid var(--line);
-  margin-right: 4px;
-  padding-right: 8px;
+#chat-dock[aria-pressed="true"] {
+  background: var(--light);
+  color: var(--blue-dark);
 }
-#chat-larger {
-  font-size: 17px;
-}
-#chat-size {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+@media screen {
+  body:has(#agent.docked[open]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .top {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  #io-warning {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  #workspace:has(~ #agent.docked[open]) {
+    grid-area: 3 / 1;
+    container: canvas-area / inline-size;
+    --gutter: 18px;
+  }
+  #agent.docked {
+    grid-area: 3 / 2;
+    position: relative;
+    inset: auto;
+    width: var(--chat-width);
+    max-width: calc(100vw - 420px);
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border-left: 1px solid var(--line);
+    box-shadow: none;
+  }
 }
 @media (max-width: 560px) {
   #agent {
@@ -83,7 +103,7 @@
     display: none;
   }
 }
-@media (max-width: 420px) {
+@container chat (max-width: 420px) {
   #agent header.modalhead {
     padding: 10px 8px;
     gap: 1px;
@@ -91,10 +111,6 @@
   #agent header.modalhead h2 {
     font-size: 15px;
     gap: 4px;
-  }
-  #agent .chat-size {
-    margin: 0;
-    padding: 0;
   }
   #agent header.modalhead h2 .icon {
     display: none;
@@ -288,7 +304,7 @@
 }
 #agent-log article {
   min-width: 0;
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -327,7 +343,7 @@
   line-height: 1.4;
 }
 #agent #agent-input {
-  font-size: var(--chat-size);
+  font-size: 14px;
   resize: vertical;
   max-height: 28dvh;
 }
@@ -420,7 +436,7 @@
 #agent-compose .agent-bar .hint {
   font-size: 11px;
 }
-@media (max-width: 465px) {
+@container chat (max-width: 465px) {
   #agent-compose .agent-bar .hint {
     display: none;
   }
@@ -471,12 +487,12 @@
   height: 16px;
 }
 #agent-log .answer {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.62;
   padding-inline: 4px;
 }
 #agent-log .proposal > strong {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.45;
   color: var(--blue-dark);
 }
@@ -599,7 +615,7 @@
   overscroll-behavior: contain;
   padding: 32px clamp(20px, 5vw, 62px) 48px;
   line-height: 1.68;
-  font-size: max(16px, var(--chat-size));
+  font-size: 14px;
   outline-offset: -3px;
 }
 #reader .modalfoot {
@@ -608,7 +624,6 @@
 @media (max-width: 540px) {
   #reader-body {
     padding: 18px;
-    font-size: var(--chat-size);
   }
   #reader .modalfoot {
     padding: 10px;
@@ -672,7 +687,7 @@
   margin-bottom: 8px;
 }
 #chat-list {
-  font-size: var(--chat-size);
+  font-size: 14px;
   margin-top: 16px;
 }
 #chat-list > div {
@@ -729,7 +744,7 @@
   animation-delay: 0.28s;
 }
 #agent-log .live-answer {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.62;
   padding-inline: 4px;
 }
@@ -764,7 +779,7 @@
     }
   }
 }
-@media (max-width: 420px) {
+@container chat (max-width: 420px) {
   #agent-chat > .agent-bar {
     padding: 8px 12px;
     gap: 6px;

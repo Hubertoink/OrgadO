@@ -109,7 +109,7 @@ export function initAgent(current, variants, createVariant) {
     people = $("agent-people");
   const attachments = attachFiles(update, () => session && config.hidden && !controller && pane.open);
   const archive = chatArchive(restore);
-  chatView(archive);
+  const view = chatView(archive);
   const connection = connectionSettings(archive);
   let initializing = app;
   function applyPreferences(prefs) {
@@ -160,7 +160,7 @@ export function initAgent(current, variants, createVariant) {
       apply.disabled = true;
       apply.textContent = "Variante übernommen";
       attachments.clear();
-      toggle(false);
+      if (pane.matches(":modal")) toggle(false);
       createVariant(draft, result.imported);
     };
     panel.append(title);
@@ -211,7 +211,7 @@ export function initAgent(current, variants, createVariant) {
     if (open && app) $("agent-key").focus();
   }
   function toggle(open) {
-    if (open) pane.showModal();
+    if (open) view.show();
     else pane.close();
     $("assistant").setAttribute("aria-expanded", open);
     if (open) {
@@ -226,7 +226,7 @@ export function initAgent(current, variants, createVariant) {
   }
   let outside = false;
   pane.onpointerdown = (e) => {
-    outside = e.target === pane && e.button === 0;
+    outside = pane.matches(":modal") && e.target === pane && e.button === 0;
   };
   pane.onclick = (e) => {
     if (outside && e.target === pane) toggle(false);
@@ -515,7 +515,7 @@ export function initAgent(current, variants, createVariant) {
       if (!(await connection.connected(next, persist))) return;
       $("agent-feedback").textContent = "Verbunden mit " + session.model;
       settings(false);
-      input.focus();
+      if (pane.matches(":modal") || pane.contains(document.activeElement)) input.focus();
     } catch (error) {
       $("agent-feedback").textContent = error.message;
     } finally {
@@ -622,7 +622,8 @@ export function initAgent(current, variants, createVariant) {
     } finally {
       if (controller === active) {
         stop();
-        if (pane.open) input.focus({ preventScroll: true });
+        if (pane.matches(":modal") || pane.contains(document.activeElement))
+          input.focus({ preventScroll: true });
         if (answerEntry) {
           const area = $("agent-scroll");
           area.scrollTop = progress.streamed

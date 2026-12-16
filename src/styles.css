@@ -1724,6 +1724,55 @@ td button {
   size: A4 landscape;
   margin: 12mm;
 }
+@container canvas-area (max-width: 1350px) {
+  #gesture {
+    display: none;
+  }
+}
+@container canvas-area (max-width: 980px) {
+  .intro h1 {
+    font-size: 23px;
+  }
+  .legend {
+    gap: 5px 13px;
+    font-size: 11px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .switcher {
+    max-width: 55%;
+  }
+  #stands button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+@container canvas-area (max-width: 720px) {
+  .head {
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 15px;
+  }
+  .intro, .switcher {
+    max-width: 100%;
+  }
+  .legend {
+    display: none;
+  }
+  .tools {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #comparison {
+    min-width: 600px;
+  }
+}
 @media print {
   body,
   #workspace,

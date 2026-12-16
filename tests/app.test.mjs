@@ -415,8 +415,18 @@ test("Projektwechsel trennt die Vorauswahl und ein beschädigter Verlauf blockie
   assert.equal(await l("#agent-log article").count(), 0);
 });
 
-test("Chat, Verlauf und Schrift lassen sich vergrößern und behalten die Ansicht", async (t) => {
+test("Chat und Verlauf behalten ihre Breite und verwenden auch mit alten Einstellungen 14 px", async (t) => {
   const { page, l, center } = await setup(t);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "orgado.chats.1",
+      JSON.stringify({
+        threads: [],
+        preferences: { view: { size: 22 } },
+      }),
+    ),
+  );
+  await page.reload();
   const width = async () => (await l("#agent").boundingBox()).width;
   const font = (selector) =>
     l(selector)
@@ -433,32 +443,79 @@ test("Chat, Verlauf und Schrift lassen sich vergrößern und behalten die Ansich
   assert.ok(await l("#agent-log .local").isVisible());
   await l("#chat-grip").press("ArrowLeft");
   assert.equal(await width(), 820);
-  await l("#chat-larger").click();
-  await l("#chat-larger").click();
-  assert.equal(await font("#agent-log .local"), "17px");
+  assert.equal(await l("#chat-larger, #chat-smaller, #chat-size").count(), 0);
+  assert.equal(await font("#agent-log .local"), "14px");
+  assert.equal(await font("#agent-input"), "14px");
   await l("#agent-history").click();
   await l("#chat-expand").click({ position: { x: 2, y: 2 } });
   assert.equal(await width(), 1440);
-  assert.equal(await font("#chat-list strong"), "17px");
+  assert.equal(await font("#chat-list strong"), "14px");
   await l("#chat-list strong").click();
   assert.ok(await l("#agent-log .local").isVisible());
   await page.reload();
   await l("#assistant").click();
   assert.equal(await width(), 1440);
-  assert.equal(await font("#agent-log .local"), "17px");
+  assert.equal(await font("#agent-log .local"), "14px");
   await l("#chat-expand").click();
   assert.equal(await width(), 820);
   await l("#chat-grip").dblclick();
   assert.equal(await width(), 560);
-  await l("#chat-size").click();
-  assert.equal(await font("#agent-log .local"), "15px");
   await page.setViewportSize({ width: 350, height: 700 });
   assert.equal(await width(), 350);
   assert.ok(await l("#chat-expand").isHidden());
   assert.ok(await l("#chat-grip").isHidden());
-  await l("#chat-larger").click();
-  assert.equal(await font("#agent-log .local"), "16px");
+  await l("#chat-dock").waitFor({ state: "hidden" });
+  assert.equal(await font("#agent-log .local"), "14px");
   assert.ok(await l("#agent").evaluate((el) => el.scrollWidth <= el.clientWidth));
+});
+
+test("Angedockter Chat lässt Zoomen, Bearbeiten, Rückgängig und Vergleichen zu", async (t) => {
+  const { page, l, card } = await setup(t);
+  await l("#assistant").click();
+  await l("#agent-check").click();
+  const chat = await l("#agent-log").textContent();
+  await l("#chat-dock").click();
+  await l("#agent.docked[open]").waitFor();
+  assert.equal(await l("#agent:modal").count(), 0);
+  assert.equal((await l("#canvas").boundingBox()).width, 880);
+  const scale = await l("#scale").textContent();
+  await l("#plus").click();
+  assert.notEqual(await l("#scale").textContent(), scale);
+  await card("sg4").click();
+  await l("#name").fill("Neue Mitte");
+  await l("#apply").click();
+  assert.match(await l('[data-node="sg4"]').textContent(), /Neue Mitte/);
+  await l("#canvas").press("Control+z");
+  assert.doesNotMatch(await l('[data-node="sg4"]').textContent(), /Neue Mitte/);
+  await l("#show-compare").click();
+  assert.ok(await l("#compare").isVisible());
+  assert.ok(await l("#agent-log").isVisible());
+  await l("#show-chart").click();
+  await l("#chat-grip").press("ArrowLeft");
+  assert.equal((await l("#canvas").boundingBox()).width, 840);
+  await l("#chat-expand").click();
+  assert.ok(await l("#agent:modal").isVisible());
+  await l("#chat-expand").click();
+  assert.ok(await l("#agent.docked").isVisible());
+  assert.equal(await l("#agent-log").textContent(), chat);
+  await l("#agent-close").click();
+  assert.equal((await l("#canvas").boundingBox()).width, 1440);
+  await page.reload();
+  await l("#assistant").click();
+  assert.equal((await l("#canvas").boundingBox()).width, 840);
+  await page.setViewportSize({ width: 775, height: 580 });
+  await l('#chat-grip[aria-valuenow="355"]').waitFor();
+  assert.equal((await l("#canvas").boundingBox()).width, 420);
+  assert.equal((await l("#agent").boundingBox()).x, 420);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await l("#agent:modal").waitFor();
+  await l("#chat-dock").waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await l("#agent.docked").waitFor();
+  await l("#chat-dock").click();
+  assert.ok(await l("#agent:modal").isVisible());
+  await page.mouse.click(100, 300);
+  assert.ok(await l("#agent").isHidden());
 });
 
 test("Assistent überlagert die Ansicht und schließt bei Außenklick", async (t) => {
@@ -1462,7 +1519,12 @@ test("Antwortstream, Verlauf, Neustart, Wechsel und Abbruch bleiben getrennt", a
   });
   await l(".live-answer").filter({ hasText: "Gute Idee" }).waitFor();
   assert.doesNotMatch(await l(".live-answer").textContent(), /verdict|Notiz/);
+  await l("#chat-dock").click();
+  await l("#show-chart").click();
+  await l("#canvas").focus();
   await complete("Gute Idee");
+  assert.ok(await l("#canvas:focus").count());
+  assert.ok(await l("#agent.docked").isVisible());
   await page.reload();
   await l("#assistant").click();
   assert.match(await l("#agent-log").textContent(), /Gute Idee/);

@@ -22,6 +22,7 @@
   color: white;
 }
 #agent {
+  container: chat / inline-size;
   position: fixed;
   inset: 0 0 0 auto;
   margin: 0 0 0 auto;
@@ -73,20 +74,39 @@
 #agent.expanded #chat-grip {
   display: none;
 }
-#agent .chat-size {
-  display: flex;
-  align-items: center;
-  border-right: 1px solid var(--line);
-  margin-right: 4px;
-  padding-right: 8px;
+#chat-dock[aria-pressed=true] {
+  background: var(--light);
+  color: var(--blue-dark);
 }
-#chat-larger {
-  font-size: 17px;
-}
-#chat-size {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+@media screen {
+  body:has(#agent.docked[open]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .top {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  #io-warning {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  #workspace:has(~ #agent.docked[open]) {
+    grid-area: 3 / 1;
+    container: canvas-area / inline-size;
+    --gutter: 18px;
+  }
+  #agent.docked {
+    grid-area: 3 / 2;
+    position: relative;
+    inset: auto;
+    width: var(--chat-width);
+    max-width: calc(100vw - 420px);
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border-left: 1px solid var(--line);
+    box-shadow: none;
+  }
 }
 @media (max-width: 560px) {
   #agent {
@@ -97,7 +117,7 @@
     display: none;
   }
 }
-@media (max-width: 420px) {
+@container chat (max-width: 420px) {
   #agent header.modalhead {
     padding: 10px 8px;
     gap: 1px;
@@ -105,10 +125,6 @@
   #agent header.modalhead h2 {
     font-size: 15px;
     gap: 4px;
-  }
-  #agent .chat-size {
-    margin: 0;
-    padding: 0;
   }
   #agent header.modalhead h2 .icon {
     display: none;
@@ -302,7 +318,7 @@
 }
 #agent-log article {
   min-width: 0;
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -341,7 +357,7 @@
   line-height: 1.4;
 }
 #agent #agent-input {
-  font-size: var(--chat-size);
+  font-size: 14px;
   resize: vertical;
   max-height: 28dvh;
 }
@@ -433,7 +449,7 @@
 #agent-compose .agent-bar .hint {
   font-size: 11px;
 }
-@media (max-width: 465px) {
+@container chat (max-width: 465px) {
   #agent-compose .agent-bar .hint {
     display: none;
   }
@@ -482,12 +498,12 @@
   height: 16px;
 }
 #agent-log .answer {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.62;
   padding-inline: 4px;
 }
 #agent-log .proposal > strong {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.45;
   color: var(--blue-dark);
 }
@@ -610,7 +626,7 @@
   overscroll-behavior: contain;
   padding: 32px clamp(20px, 5vw, 62px) 48px;
   line-height: 1.68;
-  font-size: max(16px, var(--chat-size));
+  font-size: 14px;
   outline-offset: -3px;
 }
 #reader .modalfoot {
@@ -619,7 +635,6 @@
 @media (max-width: 540px) {
   #reader-body {
     padding: 18px;
-    font-size: var(--chat-size);
   }
   #reader .modalfoot {
     padding: 10px;
@@ -681,7 +696,7 @@
   margin-bottom: 8px;
 }
 #chat-list {
-  font-size: var(--chat-size);
+  font-size: 14px;
   margin-top: 16px;
 }
 #chat-list > div {
@@ -738,7 +753,7 @@
   animation-delay: 0.28s;
 }
 #agent-log .live-answer {
-  font-size: var(--chat-size);
+  font-size: 14px;
   line-height: 1.62;
   padding-inline: 4px;
 }
@@ -771,7 +786,7 @@
     }
   }
 }
-@media (max-width: 420px) {
+@container chat (max-width: 420px) {
   #agent-chat > .agent-bar {
     padding: 8px 12px;
     gap: 6px;
@@ -2500,6 +2515,56 @@ td button {
   size: A4 landscape;
   margin: 12mm;
 }
+@container canvas-area (max-width: 1350px) {
+  #gesture {
+    display: none;
+  }
+}
+@container canvas-area (max-width: 980px) {
+  .intro h1 {
+    font-size: 23px;
+  }
+  .legend {
+    gap: 5px 13px;
+    font-size: 11px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .switcher {
+    max-width: 55%;
+  }
+  #stands button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+@container canvas-area (max-width: 720px) {
+  .head {
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 15px;
+  }
+  .intro,
+  .switcher {
+    max-width: 100%;
+  }
+  .legend {
+    display: none;
+  }
+  .tools {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #comparison {
+    min-width: 600px;
+  }
+}
 @media print {
   body,
   #workspace,
@@ -2647,7 +2712,7 @@ td button {
             <button id="print" data-i="print">Drucken / PDF</button>
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
-            <div class="menu-label">OrgadO 0.5.0</div>
+            <div class="menu-label">OrgadO 0.5.1</div>
             <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
@@ -2782,11 +2847,7 @@ td button {
            aria-controls="agent-chat" tabindex="0" title="Breite ziehen · Doppelklick für Standardbreite"></div>
       <header class="modalhead">
         <h2 data-i="spark">KI-Assistent</h2>
-        <div class="chat-size" role="group" aria-label="Schriftgröße">
-          <button type="button" class="square" id="chat-smaller" title="Schrift verkleinern" aria-label="Schrift verkleinern">A−</button>
-          <button type="button" class="square" id="chat-size" title="Standardschriftgröße wiederherstellen"></button>
-          <button type="button" class="square" id="chat-larger" title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
-        </div>
+        <button type="button" class="square" id="chat-dock" aria-controls="agent"></button>
         <button type="button" class="square" id="chat-expand" aria-controls="agent-chat"></button>
         <button
           type="button"
@@ -3095,7 +3156,7 @@ td button {
       </header>
       <div class="fields">
         <div>
-          <p class="hint">Installierte Version 0.5.0 · Windows x64</p>
+          <p class="hint">Installierte Version 0.5.1 · Windows x64</p>
           <h3 id="updates-status" role="status"></h3>
           <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
           <p id="updates-info"></p>
@@ -3451,6 +3512,8 @@ td button {
 
   // src/icons.js
   var paths = {
+    dock: "M3 4h18v16H3zM15 4v16M6 12h6m-3-3 3 3-3 3",
+    undock: "M3 4h18v16H3zM15 4v16M12 12H6m3-3-3 3 3 3",
     refresh: "M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6",
     clock: "M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2",
     spark: "M10 3l2.2 6.8L19 12l-6.8 2.2L10 21l-2.2-6.8L1 12l6.8-2.2zM19 1v7m-3.5-3.5h7M19 16v6m-3-3h6",
@@ -4639,34 +4702,46 @@ td button {
     const fraction = (y - before.top) / Math.max(before.height, 1);
     return () => {
       const after = item.getBoundingClientRect();
-      area.scrollTop += after.top + fraction * after.height - y;
+      area.scrollTop += after.top + fraction * after.height - y + box.top - area.getBoundingClientRect().top;
     };
   }
   function chatView(archive) {
-    const pane = $5("agent"), grip = $5("chat-grip"), expand = $5("chat-expand");
+    const pane = $5("agent"), grip = $5("chat-grip"), dock = $5("chat-dock"), expand = $5("chat-expand");
+    const wide = matchMedia("(min-width: 770px)");
     const prefs = archive.preferences().view;
-    let full = prefs?.full === true, width = Number.isInteger(prefs?.width) ? prefs.width : 560, size = Number.isInteger(prefs?.size) ? clamp2(prefs.size, 14, 22) : 15;
-    const save2 = () => archive.setPreferences({ view: { full, width, size } });
-    const limit2 = () => Math.max(480, innerWidth - 48);
+    let full = prefs?.full === true, pinned = prefs?.docked === true, width = Number.isInteger(prefs?.width) ? prefs.width : 560;
+    const save2 = () => archive.setPreferences({ view: { full, width, docked: pinned } });
+    const docked = () => pinned && !full && wide.matches;
+    const minimum = () => docked() ? 350 : 480;
+    const limit2 = () => docked() ? innerWidth - 420 : Math.max(480, innerWidth - 48);
+    const show = () => docked() ? pane.show() : pane.showModal();
     function resize(value) {
-      const actual = clamp2(value, 480, limit2());
+      const actual = clamp2(value, minimum(), limit2());
       pane.style.setProperty("--chat-width", actual + "px");
-      grip.setAttribute("aria-valuemin", 480);
+      grip.setAttribute("aria-valuemin", minimum());
       grip.setAttribute("aria-valuemax", limit2());
       grip.setAttribute("aria-valuenow", actual);
     }
     function draw2() {
+      const reopen = pane.open && pane.classList.contains("docked") !== docked();
+      const focus = document.activeElement;
+      if (reopen) pane.close();
+      pane.classList.toggle("docked", docked());
+      dock.hidden = !wide.matches;
+      dock.title = docked() ? "KI-Assistent lösen" : "KI-Assistent rechts andocken";
+      dock.setAttribute("aria-label", dock.title);
+      dock.setAttribute("aria-pressed", docked());
+      dock.innerHTML = icon(docked() ? "undock" : "dock");
       pane.classList.toggle("expanded", full);
       expand.setAttribute("aria-expanded", full);
       expand.innerHTML = icon(full ? "shrink" : "fit");
       expand.title = full ? "Zurück zur Seitenansicht" : "Chat vergrößern";
       expand.setAttribute("aria-label", expand.title);
-      document.documentElement.style.setProperty("--chat-size", size + "px");
-      $5("chat-size").textContent = size;
-      $5("chat-size").setAttribute("aria-label", "Schriftgröße " + size + " Pixel, auf 15 zurücksetzen");
-      $5("chat-smaller").disabled = size === 14;
-      $5("chat-larger").disabled = size === 22;
       resize(width);
+      if (reopen) {
+        show();
+        if (pane.contains(focus) && !focus.hidden) focus.focus({ preventScroll: true });
+      }
     }
     function change2(action) {
       const restore = readingPosition();
@@ -4686,16 +4761,17 @@ td button {
           { duration: 160, easing: "ease-out" }
         );
     };
-    $5("chat-smaller").onclick = () => change2(() => size--);
-    $5("chat-larger").onclick = () => change2(() => size++);
-    $5("chat-size").onclick = () => change2(() => size = 15);
+    dock.onclick = () => change2(() => {
+      pinned = !docked();
+      full = false;
+    });
     grip.ondblclick = () => change2(() => width = 560);
     grip.onkeydown = (event) => {
       const current2 = pane.offsetWidth;
-      const value = { ArrowLeft: current2 + 40, ArrowRight: current2 - 40, Home: 480, End: limit2() }[event.key];
+      const value = { ArrowLeft: current2 + 40, ArrowRight: current2 - 40, Home: minimum(), End: limit2() }[event.key];
       if (typeof value !== "number") return;
       event.preventDefault();
-      change2(() => width = clamp2(value, 480, limit2()));
+      change2(() => width = clamp2(value, minimum(), limit2()));
     };
     let drag;
     grip.onpointerdown = (event) => {
@@ -4705,7 +4781,7 @@ td button {
     };
     grip.onpointermove = (event) => {
       if (!drag || !grip.hasPointerCapture(event.pointerId)) return;
-      width = clamp2(Math.round(drag.width + drag.start - event.clientX), 480, limit2());
+      width = clamp2(Math.round(drag.width + drag.start - event.clientX), minimum(), limit2());
       resize(width);
       drag.restore();
     };
@@ -4714,7 +4790,19 @@ td button {
       save2();
     };
     window.addEventListener("resize", () => resize(width));
+    function adapt() {
+      const other = document.querySelector("dialog:modal:not(#agent)");
+      if (other && pane.open) {
+        other.addEventListener("close", adapt, { once: true });
+        return;
+      }
+      const restore = readingPosition();
+      draw2();
+      restore();
+    }
+    wide.addEventListener("change", adapt);
     draw2();
+    return { show };
   }
 
   // node_modules/marked/lib/marked.esm.js
@@ -7439,7 +7527,7 @@ Please report this to https://github.com/markedjs/marked.`;
     const effort = $7("agent-effort"), web = $7("agent-web"), people = $7("agent-people");
     const attachments = attachFiles(update, () => session && config.hidden && !controller && pane.open);
     const archive = chatArchive(restore);
-    chatView(archive);
+    const view = chatView(archive);
     const connection = connectionSettings(archive);
     let initializing = app;
     function applyPreferences(prefs) {
@@ -7479,7 +7567,7 @@ Please report this to https://github.com/markedjs/marked.`;
         apply.disabled = true;
         apply.textContent = "Variante übernommen";
         attachments.clear();
-        toggle(false);
+        if (pane.matches(":modal")) toggle(false);
         createVariant(draft, result.imported);
       };
       panel.append(title);
@@ -7527,7 +7615,7 @@ Please report this to https://github.com/markedjs/marked.`;
       if (open && app) $7("agent-key").focus();
     }
     function toggle(open) {
-      if (open) pane.showModal();
+      if (open) view.show();
       else pane.close();
       $7("assistant").setAttribute("aria-expanded", open);
       if (open) {
@@ -7542,7 +7630,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     let outside = false;
     pane.onpointerdown = (e) => {
-      outside = e.target === pane && e.button === 0;
+      outside = pane.matches(":modal") && e.target === pane && e.button === 0;
     };
     pane.onclick = (e) => {
       if (outside && e.target === pane) toggle(false);
@@ -7795,7 +7883,7 @@ Please report this to https://github.com/markedjs/marked.`;
         if (!await connection.connected(next, persist2)) return;
         $7("agent-feedback").textContent = "Verbunden mit " + session.model;
         settings(false);
-        input.focus();
+        if (pane.matches(":modal") || pane.contains(document.activeElement)) input.focus();
       } catch (error) {
         $7("agent-feedback").textContent = error.message;
       } finally {
@@ -7895,7 +7983,8 @@ Please report this to https://github.com/markedjs/marked.`;
       } finally {
         if (controller === active) {
           stop();
-          if (pane.open) input.focus({ preventScroll: true });
+          if (pane.matches(":modal") || pane.contains(document.activeElement))
+            input.focus({ preventScroll: true });
           if (answerEntry) {
             const area = $7("agent-scroll");
             area.scrollTop = progress.streamed ? progress.follow ? area.scrollHeight : progress.scroll : answerEntry.offsetTop - 12;
@@ -9203,7 +9292,7 @@ Please report this to https://github.com/markedjs/marked.`;
       closeMenus();
       cancelDrag();
     }
-    if (e.target.closest?.("#agent") || document.querySelector("dialog[open]") || !(e.ctrlKey || e.metaKey))
+    if (e.target.closest?.("#agent") || document.querySelector("dialog:modal") || !(e.ctrlKey || e.metaKey))
       return;
     if (pointer) return;
     const k = e.key.toLowerCase();

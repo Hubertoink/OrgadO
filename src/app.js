@@ -1503,7 +1503,7 @@ document.addEventListener("keydown", (e) => {
     closeMenus();
     cancelDrag();
   }
-  if (e.target.closest?.("#agent") || document.querySelector("dialog[open]") || !(e.ctrlKey || e.metaKey))
+  if (e.target.closest?.("#agent") || document.querySelector("dialog:modal") || !(e.ctrlKey || e.metaKey))
     return;
   if (pointer) return;
   const k = e.key.toLowerCase();
