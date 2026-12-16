@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 
-export async function enableUpdates(desktop, agent, notify) {
+export async function enableUpdates(desktop, agent, notify, tasks) {
   const dialog = $("updates");
   const open = $("updates-open");
   const files = $("files");
@@ -13,6 +13,7 @@ export async function enableUpdates(desktop, agent, notify) {
   function restartBlocker() {
     if (!$("io-warning").hidden || !$("chat-warning").hidden)
       return "Die lokale Sicherung ist gestört. Prüfe vor dem Neustart dein Projekt und den KI-Verlauf.";
+    if (tasks.pending()) return "Speichere oder verwirf zuerst deine offenen Aufgabenentwürfe.";
     if (agent.hasPendingInput())
       return "Schließe zuerst die laufende KI-Anfrage ab oder sende bzw. entferne den Entwurf und seine Anhänge.";
     return "";

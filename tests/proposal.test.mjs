@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { example, validate, make, vkTotals } from "../src/model.js";
+import { example, validate, make, vkTotals, LockedBranchError } from "../src/model.js";
 import { prepareVariant, prepareImport } from "../src/proposal.js";
 
 test("Entwurf darf weder Zyklen noch Löschungen mit verwaisten Kindern erzeugen", () => {
@@ -93,4 +93,29 @@ test("VK inklusive Stabsstellen, tiefer Zweige und exakter Dezimalwerte ohne Dop
     units[0].vk = invalid;
     assert.throws(() => validate(project));
   }
+});
+
+test("Eine Zweigsperre schützt Inhalte, alle Nachfahren, Zuordnungen und übergeordnete Verschiebungen", () => {
+  const project = example();
+  const { variants } = project;
+  const stand = variants[0];
+  const unit = stand.units.find((u) => u.id === "sg1");
+  unit.locked = true;
+  const before = structuredClone(project);
+  const propose = (op) => prepareVariant(stand, variants, { name: "Test", analysis: "", operations: [op] });
+  for (const op of [
+    { action: "tasks", id: "haus0", tasks: "Test" },
+    { action: "move", id: "sg1", parent: "sg3" },
+    { action: "remove", id: "haus0" },
+    { action: "move", id: "sg3", parent: "haus0" },
+    { action: "add", id: "neu", parent: "sg1", name: "Büro", type: "Team", tasks: "" },
+    { action: "vk", id: "treff0", vk: 2 },
+  ])
+    assert.throws(() => propose(op), LockedBranchError);
+  assert.deepEqual(project, before);
+  delete unit.locked;
+  stand.units.find((u) => u.id === "haus0").locked = true;
+  assert.throws(() => propose({ action: "move", id: "sg1", parent: "sg3" }), LockedBranchError);
+  unit.locked = "true";
+  assert.throws(() => validate(project));
 });

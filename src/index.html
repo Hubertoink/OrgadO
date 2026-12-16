@@ -156,6 +156,7 @@
             ></svg>
           </div>
         </div>
+        <div id="task-layer"></div>
       </div>
       <div class="foot" id="foot">
         <div id="legend" class="legend"></div>
@@ -425,109 +426,115 @@
           <button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button>
         </div>
         <div class="fields">
-          <label class="field"
-            >Bezeichnung<input
-              id="name"
-              required
-              maxlength="110"
-              autocomplete="off"
-              placeholder="z. B. Jugendhaus Nord"
-          /></label>
-          <div class="pair">
-            <label class="field">Typ<select id="type"></select></label>
-            <label class="field" id="code-label"
-              >Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"
-            /></label>
-          </div>
-          <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
-          <label class="field" id="staff-label" hidden
-            >Position unter der Abteilungsleitung
-            <select id="staff-layout">
-              <option value="side">Seitlich links über den Sachgebieten</option>
-              <option value="line">In der Reihe der Sachgebiete</option>
-            </select>
+          <label id="lock-option" class="save-check" hidden>
+            <input id="locked" type="checkbox" aria-labelledby="lock-label" aria-describedby="lock-hint" />
+            <span><span id="lock-label">Zweig sperren</span><span id="lock-hint" class="hint"></span></span>
           </label>
-          <label class="field" id="scope-label"
-            >Ausrichtung<select id="scope">
-              <option>Dezentral</option>
-              <option>Zentral</option>
-              <option>Gemischt</option>
-            </select></label
-          >
-          <section id="staffing" aria-label="Stellenanteile">
+          <fieldset id="unit-data">
             <label class="field"
-              >Eigene Stellenanteile (VK)<input
-                id="vk"
-                type="text"
-                inputmode="decimal"
+              >Bezeichnung<input
+                id="name"
+                required
+                maxlength="110"
                 autocomplete="off"
-                placeholder="z. B. 0,75"
-                aria-describedby="vk-hint"
+                placeholder="z. B. Jugendhaus Nord"
             /></label>
-            <div class="vk-summary">
-              <span>Untereinheiten</span><output id="vk-children"></output><strong>Gesamt</strong
-              ><output id="vk-total" aria-live="polite"></output>
+            <div class="pair">
+              <label class="field">Typ<select id="type"></select></label>
+              <label class="field" id="code-label"
+                >Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"
+              /></label>
             </div>
-            <span class="hint" id="vk-hint"
-              >Nur die eigenen Vollzeitstellen eintragen. Anteile der Untereinheiten werden automatisch
-              addiert.</span
+            <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
+            <label class="field" id="staff-label" hidden
+              >Position unter der Abteilungsleitung
+              <select id="staff-layout">
+                <option value="side">Seitlich links über den Sachgebieten</option>
+                <option value="line">In der Reihe der Sachgebiete</option>
+              </select>
+            </label>
+            <label class="field" id="scope-label"
+              >Ausrichtung<select id="scope">
+                <option>Dezentral</option>
+                <option>Zentral</option>
+                <option>Gemischt</option>
+              </select></label
             >
-          </section>
-          <section id="personnel" aria-label="Personen und Leitung">
-            <div class="inline">
-              <h3>Personen und Leitung</h3>
-              <button type="button" class="btn" id="person-add" data-i="plus">Person</button>
-            </div>
-            <div id="person-list"></div>
-            <datalist id="person-roles">
-              <option>Abteilungsleitung</option>
-              <option>Sachgebietsleitung</option>
-              <option>Referatsleitung</option>
-              <option>Stabsstellenleitung</option>
-              <option>Teamleitung</option>
-              <option>Leitung</option>
-              <option>Stellvertretung</option>
-              <option>Mitarbeit</option>
-            </datalist>
-          </section>
-          <fieldset id="card-color">
-            <legend>Kartenfarbe</legend>
-            <div class="color-heading">
-              <output id="color-preview" aria-live="polite"></output>
-              <button type="button" id="reset-color">Standardfarbe</button>
-            </div>
-            <div id="swatches"></div>
+            <section id="staffing" aria-label="Stellenanteile">
+              <label class="field"
+                >Eigene Stellenanteile (VK)<input
+                  id="vk"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="z. B. 0,75"
+                  aria-describedby="vk-hint"
+              /></label>
+              <div class="vk-summary">
+                <span>Untereinheiten</span><output id="vk-children"></output><strong>Gesamt</strong
+                ><output id="vk-total" aria-live="polite"></output>
+              </div>
+              <span class="hint" id="vk-hint"
+                >Nur die eigenen Vollzeitstellen eintragen. Anteile der Untereinheiten werden automatisch
+                addiert.</span
+              >
+            </section>
+            <section id="personnel" aria-label="Personen und Leitung">
+              <div class="inline">
+                <h3>Personen und Leitung</h3>
+                <button type="button" class="btn" id="person-add" data-i="plus">Person</button>
+              </div>
+              <div id="person-list"></div>
+              <datalist id="person-roles">
+                <option>Abteilungsleitung</option>
+                <option>Sachgebietsleitung</option>
+                <option>Referatsleitung</option>
+                <option>Stabsstellenleitung</option>
+                <option>Teamleitung</option>
+                <option>Leitung</option>
+                <option>Stellvertretung</option>
+                <option>Mitarbeit</option>
+              </datalist>
+            </section>
+            <fieldset id="card-color">
+              <legend>Kartenfarbe</legend>
+              <div class="color-heading">
+                <output id="color-preview" aria-live="polite"></output>
+                <button type="button" id="reset-color">Standardfarbe</button>
+              </div>
+              <div id="swatches"></div>
+            </fieldset>
+            <label class="field"
+              >Aufgaben<textarea
+                id="tasks"
+                rows="3"
+                maxlength="6000"
+                placeholder="Wofür ist die Einheit verantwortlich?"
+              ></textarea>
+            </label>
+            <details id="details">
+              <summary>Fachliches Profil</summary>
+              <div class="more">
+                <label class="field"
+                  >Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"
+                /></label>
+                <label class="field">Zielgruppen<input id="audience" maxlength="300" /></label>
+                <label class="field"
+                  >Funktion im Gesamtsystem<input
+                    id="function"
+                    maxlength="300"
+                    placeholder="z. B. Fachberatung, Koordination"
+                /></label>
+                <label class="field"
+                  >Organisationsprinzipien<textarea
+                    id="principles"
+                    maxlength="1500"
+                    placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"
+                  ></textarea>
+                </label>
+              </div>
+            </details>
           </fieldset>
-          <label class="field"
-            >Aufgaben<textarea
-              id="tasks"
-              rows="3"
-              maxlength="6000"
-              placeholder="Wofür ist die Einheit verantwortlich?"
-            ></textarea>
-          </label>
-          <details id="details">
-            <summary>Fachliches Profil</summary>
-            <div class="more">
-              <label class="field"
-                >Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"
-              /></label>
-              <label class="field">Zielgruppen<input id="audience" maxlength="300" /></label>
-              <label class="field"
-                >Funktion im Gesamtsystem<input
-                  id="function"
-                  maxlength="300"
-                  placeholder="z. B. Fachberatung, Koordination"
-              /></label>
-              <label class="field"
-                >Organisationsprinzipien<textarea
-                  id="principles"
-                  maxlength="1500"
-                  placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"
-                ></textarea>
-              </label>
-            </div>
-          </details>
           <section id="stand-info" aria-labelledby="stand-title">
             <div class="inline">
               <h3 id="stand-title">Bearbeitet wird:</h3>

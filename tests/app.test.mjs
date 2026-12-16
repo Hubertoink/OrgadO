@@ -550,6 +550,176 @@ test("Personen und Quellen werden je Variante gespeichert und verglichen", async
   assert.match(await l("#comparison").textContent(), /Luis Beispiel/);
 });
 
+test("Früherer Entwurf ohne Änderungsliste lässt sich prüfen und in der passenden Variante übernehmen", async (t) => {
+  const { page, l, state } = await setup(t);
+  const db = example();
+  db.current = "v2";
+  const variant = db.variants[2];
+  variant.name = "Variante 4";
+  const group = variant.units.find((u) => u.id === "sg8");
+  group.tasks = "Manuell ergänzt";
+  group.vk = 1.5;
+  const turn = {
+    stand: variant.name,
+    prompt: "Passe die Aufgaben und die Ausrichtung an.",
+    stamp: "0".repeat(64),
+    result: {
+      text: "Vorschlag",
+      citations: [],
+      plan: {
+        name: "Variante 4 – Regional",
+        analysis: "Kurze Notiz",
+        operations: [
+          { action: "scope", id: group.id, value: "Dezentral" },
+          { action: "tasks", id: group.id, tasks: "Lokale Koordination" },
+        ],
+      },
+    },
+  };
+  const thread = {
+    id: "test",
+    title: "Früherer Entwurf",
+    stand: turn.stand,
+    time: Date.now(),
+    turns: [turn],
+  };
+  await page.evaluate(
+    ({ key, db, thread }) => {
+      localStorage.setItem(key, JSON.stringify(db));
+      localStorage.setItem("orgado.chats.1", JSON.stringify({ active: thread.id, threads: [thread] }));
+    },
+    { key: storageKey, db, thread },
+  );
+  await page.reload();
+  await page.keyboard.press("Control+s");
+  await l("#save-with-chats").check();
+  const saved = (await saveCopy(page)).chatHistory.threads[0].turns[0];
+  assert.deepEqual(saved.result.plan, turn.result.plan);
+  assert.equal(saved.stamp, turn.stamp);
+  await l("#assistant").click();
+  await l(".earlier-plan > summary").click();
+  await l(".proposal li").first().waitFor();
+  assert.equal(await l(".proposal li").count(), 2);
+  assert.match(await l(".proposal").innerText(), /Zentral → Dezentral/);
+  assert.match(await l(".proposal").innerText(), /Lokale Koordination/);
+  await l(".previous-tasks summary").click();
+  assert.match(await l(".proposal").innerText(), /Manuell ergänzt/);
+  assert.deepEqual(await state(), db);
+  await page.getByRole("button", { name: "In „Variante 4“ übernehmen" }).click();
+  const updated = structuredClone(db);
+  Object.assign(
+    updated.variants[2].units.find((u) => u.id === group.id),
+    { tasks: "Lokale Koordination", scope: "Dezentral" },
+  );
+  assert.deepEqual(validate(await state()), updated);
+  await l("#undo").click();
+  assert.deepEqual(await state(), db);
+  await l("#redo").click();
+  assert.deepEqual(await state(), updated);
+  await page.reload();
+  await l("#assistant").click();
+  await l(".earlier-plan > summary").click();
+  await l(".proposal").waitFor();
+  assert.match(await l(".proposal").innerText(), /bereits enthalten/);
+  assert.equal(await l(".proposal button").count(), 0);
+});
+
+test("Alte Vorschläge ohne eindeutiges Ziel oder mit ungültigen Einheiten bleiben gesperrt", async (t) => {
+  const { page, l, state } = await setup(t);
+  const db = example();
+  db.current = "v1";
+  db.variants[2].name = db.variants[1].name;
+  const stand = db.variants[1].name;
+  const turns = [
+    [undefined, "sg8"],
+    ["deleted", "sg8"],
+    ["v1", "missing"],
+  ].map(([standId, id]) => ({
+    stand,
+    standId,
+    prompt: "Aufgaben ändern",
+    result: {
+      text: "Test",
+      citations: [],
+      plan: { name: "Entwurf", analysis: "Test", operations: [{ action: "tasks", id, tasks: "Neu" }] },
+    },
+  }));
+  await page.evaluate(
+    ({ key, db, turns }) => {
+      localStorage.setItem(key, JSON.stringify(db));
+      localStorage.setItem(
+        "orgado.chats.1",
+        JSON.stringify({ active: "test", threads: [{ id: "test", turns }] }),
+      );
+    },
+    { key: storageKey, db, turns },
+  );
+  await page.reload();
+  await l("#assistant").click();
+  for (const summary of await l(".earlier-plan > summary").all()) await summary.click();
+  await l(".review-warning").waitFor();
+  assert.equal(await l(".earlier-plan p").count(), 3);
+  assert.equal(await l(".earlier-plan button").count(), 0);
+  assert.deepEqual(await state(), db);
+});
+
+test("Wechsel während der KI-Anfrage bindet den Vorschlag an die ursprüngliche Variante", async (t) => {
+  let finish;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const plan = {
+    name: "Region",
+    analysis: "Test",
+    operations: [{ action: "tasks", id: "sg8", tasks: "Koordinieren" }],
+  };
+  const instance = appServer(async (url) => {
+    if (url.includes("/models/")) return Response.json({ id: url.split("/").at(-1) });
+    await pending;
+    return Response.json({
+      output: [{ type: "function_call", name: "propose_variant", arguments: JSON.stringify(plan) }],
+    });
+  });
+  instance.listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  t.after(() => instance.close());
+  const { l, state, page, card } = await setup(t, {}, "http://127.0.0.1:" + instance.address().port + "/");
+  await l('[data-stand="v1"]').click();
+  await l("#assistant").click();
+  await l("#chat-dock").click();
+  await l("#agent-setup").click();
+  await l("#agent-key").fill("sk-test-fixture");
+  await l("#agent-connect").click();
+  await l("#agent-input").fill("Bitte anpassen");
+  await l("#agent-send").click();
+  await l('[data-stand="v2"]').click();
+  const before = await state();
+  finish();
+  await l(".earlier-plan > summary").click();
+  const turn = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("orgado.chats.1")).threads[0].turns[0],
+  );
+  assert.equal(turn.standId, "v1");
+  assert.match(turn.changes[0], /Koordinieren/);
+  assert.equal(await l(".proposal button").count(), 0);
+  assert.deepEqual(await state(), before);
+  await l(".earlier-plan button").click();
+  assert.equal((await state()).current, "v1");
+  await l(".proposal").waitFor();
+  await card("sg8").click();
+  await l("#tasks").fill("Neue Aufgabe");
+  await l("#apply").click();
+  assert.equal(await l(".proposal button").count(), 0);
+  await l(".earlier-plan > summary").click();
+  await l(".previous-tasks summary").click();
+  assert.match(await l(".proposal").innerText(), /Neue Aufgabe/);
+  await page.getByRole("button", { name: "Als neue Variante übernehmen" }).click();
+  const after = validate(await state());
+  assert.equal(after.variants[1].units.find((u) => u.id === "sg8").tasks, "Neue Aufgabe");
+  assert.equal(after.variants[3].units.find((u) => u.id === "sg8").tasks, "Koordinieren");
+  assert.deepEqual(after.variants[2], before.variants[2]);
+});
+
 test("Astra, Webbelege und geprüfte Übernahme als eigenständige Variante", async (t) => {
   const calls = [];
   const source = "https://example.org/leitung";
@@ -703,6 +873,215 @@ test("Einzeln kopieren lässt die Kinder zurück, Blätter brauchen keine weiter
   const latest = validate(await state()).variants[0].units;
   assert.equal(latest.length, before.length + 2);
   assert.equal(latest.at(-1).name, "Jugendhaus Nord (Kopie)");
+});
+
+test("Aufgabenkarten vergleichen, ohne die Hierarchie zu verschieben, direkt speichern und rückgängig machen", async (t) => {
+  const { l, card, state, page } = await setup(t);
+  const button = (id) => l('[data-tasks="' + id + '"]');
+  const panel = (id) => l('[data-task-card="' + id + '"]');
+  const before = await card("sg4").boundingBox();
+  for (const id of ["sg3", "sg4", "sg5"]) {
+    await card(id).hover();
+    await button(id).click();
+    assert.equal(await button(id).getAttribute("aria-expanded"), "true");
+  }
+  assert.deepEqual(await card("sg4").boundingBox(), before);
+  assert.ok(await l("#editor").isHidden());
+  const boxes = await l(".task-card").evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect()),
+  );
+  assert.equal(boxes.length, 3);
+  assert.ok(boxes[0].right <= boxes[1].left && boxes[1].right <= boxes[2].left);
+  const p = panel("sg3"),
+    input = p.locator("textarea"),
+    save = p.locator(".task-save");
+  const original = await input.inputValue();
+  assert.ok(await save.isHidden());
+  await input.click();
+  assert.ok(await save.isVisible());
+  await input.fill("Neu vor Ort");
+  assert.ok(await save.isEnabled());
+  await button("sg3").click();
+  assert.ok(await p.isHidden());
+  await button("sg3").click();
+  assert.equal(await input.inputValue(), "Neu vor Ort");
+  await save.click();
+  const after = validate(await state());
+  const expected = example();
+  expected.variants[0].units.find((u) => u.id === "sg3").tasks = "Neu vor Ort";
+  assert.deepEqual(after, expected);
+  await l("#undo").click();
+  assert.equal(await input.inputValue(), original);
+  await l("#redo").click();
+  assert.equal(await input.inputValue(), "Neu vor Ort");
+  await l("#plus").click();
+  await page.waitForTimeout(70);
+  assert.notEqual((await p.boundingBox()).x, boxes[0].x);
+  await button("sg3").click();
+  assert.equal(await l(".task-card:visible").count(), 2);
+  await page.reload();
+  await button("sg3").focus();
+  await page.keyboard.press("Enter");
+  await input.waitFor();
+  assert.equal(await input.inputValue(), "Neu vor Ort");
+});
+
+test("Aufgabenentwürfe bleiben im richtigen Stand und respektieren Sperren und konkurrierende Änderungen", async (t) => {
+  const { l, page, card, state } = await setup(t);
+  const toggle = l('[data-tasks="sg1"]');
+  await card("sg1").hover();
+  await toggle.click();
+  const panel = l('[data-task-card="sg1"]');
+  const input = panel.locator("textarea");
+  await input.fill("Entwurf");
+  await l('[data-stand="v1"]').click();
+  assert.ok(await panel.isHidden());
+  await l('[data-stand="ist"]').click();
+  assert.equal(await input.inputValue(), "Entwurf");
+  await card("sg1").click();
+  await l("#tasks").fill("Im Editor geändert");
+  await l("#apply").click();
+  assert.match(await panel.innerText(), /zwischenzeitlich/);
+  assert.ok(await panel.locator(".task-save").isDisabled());
+  await panel.locator(".task-reset").click();
+  assert.equal(await input.inputValue(), "Im Editor geändert");
+  await input.fill("Direkt gespeichert");
+  await input.press("Control+s");
+  assert.equal((await state()).variants[0].units.find((u) => u.id === "sg1").tasks, "Direkt gespeichert");
+  await card("sg1").hover();
+  await l('[data-lock="sg1"]').click();
+  assert.equal(await input.evaluate((el) => el.readOnly), true);
+  assert.match(await panel.innerText(), /Gesperrt/);
+  assert.ok(await panel.locator(".task-save").isHidden());
+  await l("#files").click();
+  const download = page.waitForEvent("download");
+  await l("#export").click();
+  let svg = "";
+  for await (const chunk of await (await download).createReadStream()) svg += chunk;
+  assert.doesNotMatch(svg, /data-tasks|data-lock|Zweig entsperren|Aufgaben ·/);
+});
+
+test("Zweigsperre schützt gegen Ziehen, Andocken, Sortieren, Ring und standübergreifende Bearbeitung", async (t) => {
+  const { page, l, state, drag, card, action } = await setup(t);
+  const lock = l('[data-lock="sg1"]');
+  await card("sg1").hover();
+  assert.equal(await lock.evaluate((el) => getComputedStyle(el).opacity), "1");
+  await lock.click();
+  await page.mouse.move(10, 10);
+  const locked = validate(await state());
+  assert.equal(locked.variants[0].units.find((u) => u.id === "sg1").locked, true);
+  assert.equal(await lock.evaluate((el) => getComputedStyle(el).opacity), "1");
+  assert.equal(await l('[data-add="sg1"],[data-add="haus0"]').count(), 0);
+  await drag("sg1", card("sg3"));
+  await drag("haus0", card("sg3"));
+  await drag("sg3", card("haus0"));
+  await l('[data-node="sg1"]').press("Alt+ArrowRight");
+  await card("haus0").click({ button: "right" });
+  for (const name of ["Lösen", "Darunter", "Kartenfarbe", "Löschen", "Entsperren"])
+    assert.ok(await action(name).isDisabled());
+  await action("Ansehen").click();
+  assert.ok(await l("#name").isDisabled());
+  assert.ok(await l("#locked").isDisabled());
+  assert.match(await l("#lock-hint").innerText(), /SG 01/);
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await state(), locked);
+  await page.reload();
+  await l('[data-stand="v1"]').click();
+  await card("haus0").click();
+  assert.ok(await l('#stand-list input[value="ist"]').isDisabled());
+  await l("#stand-all").click();
+  await l("#tasks").fill("Nur hier und in anderen freien Varianten");
+  await l("#apply").click();
+  assert.deepEqual((await state()).variants[0], locked.variants[0]);
+  await l('[data-stand="ist"]').click();
+  await card("sg1").click();
+  await l("#locked").uncheck();
+  await l("#apply").click();
+  assert.ok(await l('[data-add="sg1"]').isVisible());
+  await l("#undo").click();
+  assert.deepEqual((await state()).variants[0], locked.variants[0]);
+  await lock.press("Enter");
+  await drag("haus0", card("sg3"));
+  assert.equal((await state()).variants[0].units.find((u) => u.id === "haus0").parent, "sg3");
+});
+
+test("Verschachtelte Sperren bleiben beim Entsperren und Duplizieren einer Variante erhalten", async (t) => {
+  const { l, card, state, drag, action } = await setup(t);
+  await card("haus0").click();
+  await l("#locked").check();
+  await l("#apply").click();
+  await card("sg1").click({ button: "right" });
+  assert.ok(await action("Löschen").isDisabled());
+  await action("Sperren").click();
+  await l("#copy").click();
+  await l("#pop-ok").click();
+  await l('[data-lock="sg1"]').click();
+  const saved = await state();
+  const locked = (stand) =>
+    stand.units
+      .filter((u) => u.locked)
+      .map((u) => u.id)
+      .sort();
+  assert.deepEqual(locked(saved.variants[0]), ["haus0", "sg1"]);
+  assert.deepEqual(locked(saved.variants.at(-1)), ["haus0"]);
+  await drag("sg1", card("sg3"));
+  assert.deepEqual(await state(), saved);
+  await card("sg1").click();
+  assert.ok(await l("#parent").isDisabled());
+  assert.ok(await l("#name").isEnabled());
+});
+
+test("KI berücksichtigt Zweigsperren bei neuen Varianten und beim Prüfen früherer Entwürfe", async (t) => {
+  const requests = [];
+  const instance = appServer(async (url, options) => {
+    if (url.includes("/models/")) return Response.json({ id: url.split("/").at(-1) });
+    const request = JSON.parse(options.body);
+    requests.push(request);
+    const plan = {
+      name: "Umbau",
+      analysis: "Neue Aufgaben",
+      operations: [{ action: "tasks", id: requests.length === 3 ? "sg3" : "haus0", tasks: "Überarbeitet" }],
+    };
+    return Response.json({
+      output: [{ type: "function_call", name: "propose_variant", arguments: JSON.stringify(plan) }],
+    });
+  });
+  instance.listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  t.after(() => instance.close());
+  const { l, card, state } = await setup(t, {}, "http://127.0.0.1:" + instance.address().port + "/");
+  await l("#assistant").click();
+  await l("#chat-dock").click();
+  await l("#agent-setup").click();
+  await l("#agent-key").fill("sk-test-fixture");
+  await l("#agent-connect").click();
+  async function ask() {
+    await l("#agent-input").fill("Vorschlag");
+    await l("#agent-send").click();
+    await l("#agent-stop").waitFor({ state: "hidden" });
+  }
+  await ask();
+  await l(".proposal").waitFor();
+  await card("sg1").hover();
+  await l('[data-lock="sg1"]').click();
+  const before = await state();
+  await l(".earlier-plan > summary").click();
+  await l(".review-warning").waitFor();
+  assert.match(await l(".review-warning").innerText(), /Zweigsperre/);
+  await ask();
+  assert.match(requests[1].instructions, /lockedBy/);
+  const sent = JSON.parse(requests[1].input[0].content.split("\n")[1])[0];
+  assert.equal(sent.units.find((u) => u.id === "haus0").lockedBy, "sg1");
+  assert.equal(sent.units.find((u) => u.id === "sg1").lockedBy, "sg1");
+  assert.equal(await l(".review-warning").count(), 2);
+  assert.equal(await l(".proposal button").count(), 0);
+  assert.deepEqual(await state(), before);
+  await ask();
+  await l(".proposal button").click();
+  const copy = validate(await state()).variants.at(-1);
+  const branch = (stand) => stand.units.filter((u) => u.id === "sg1" || u.parent === "sg1");
+  assert.deepEqual(branch(copy), branch(before.variants[0]));
+  assert.equal(copy.units.find((u) => u.id === "sg3").tasks, "Überarbeitet");
 });
 
 test("Bearbeitete Felder gelten nur in gewählten Ständen mit derselben Einheit", async (t) => {

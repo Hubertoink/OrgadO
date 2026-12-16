@@ -33,8 +33,14 @@ function freeSlot(preferred, w, h, occupied) {
   }
   return initial.y - above.y < below.y - initial.y ? above : below;
 }
-function nodeSVG(n, short) {
+function nodeSVG(n, short, locks) {
   const { x, y, w, first, sg, lines, leading, size, pre, u, dense, persons } = n;
+  const owner = locks?.owners.get(u.id);
+  const fixed = locks?.fixed.has(u.id);
+  const inherited = owner && owner !== u;
+  const lockTitle = inherited
+    ? "Gesperrt durch „" + label(owner) + "“"
+    : (owner ? "Zweig entsperren" : "Zweig sperren") + " · " + label(u);
   const h = n.h - n.badgeHeight - (persons.length ? persons.length * 15 + 10 : 0);
   const { fill, ink, detail, symbol } = unitColors(u);
   const staffing = n.badgeHeight
@@ -125,7 +131,7 @@ function nodeSVG(n, short) {
   }
   if (n.badgeHeight) {
     const value = (n.vk.subtotal === undefined ? "" : "Σ ") + formatVK(n.vk.total);
-    const width = Math.min(w - 8, Math.ceil(value.length * 8 + 14));
+    const width = Math.min(w - (owner && !inherited ? 33 : 8), Math.ceil(value.length * 8 + 14));
     const size = Math.min(13, (width - 8) / (value.length * 0.59));
     const badgeFill = ink === "#ffffff" ? "#ffffff" : "#263859";
     const badgeInk = ink === "#ffffff" ? "#263859" : "#ffffff";
@@ -145,6 +151,39 @@ function nodeSVG(n, short) {
       txt(value, (width - w) / 2, 10.5, size, 650, badgeInk) +
       "</g>";
   }
+  const lock = !locks
+    ? ""
+    : '<g class="branch-lock' +
+      (inherited ? " inherited" : owner ? " locked" : "") +
+      '" transform="translate(' +
+      (w / 2 - 9) +
+      ' 4)" ' +
+      (inherited
+        ? 'aria-hidden="true"'
+        : 'role="button" tabindex="0" data-lock="' + u.id + '" aria-label="' + esc(lockTitle) + '"') +
+      "><title>" +
+      esc(lockTitle) +
+      '</title><g class="corner-face"><rect x="-13" y="-13" width="26" height="26"/>' +
+      glyph(owner ? "lock" : "unlock", -9, -9, 18, "currentColor") +
+      "</g></g>";
+  const taskTitle = "Aufgaben · " + label(u);
+  const tasks = !locks
+    ? ""
+    : '<g class="task-toggle" role="button" tabindex="0" aria-expanded="false" ' +
+      'data-tasks="' +
+      u.id +
+      '" aria-label="' +
+      esc(taskTitle) +
+      '" transform="translate(' +
+      (-w / 2 + 9) +
+      " " +
+      (n.h - 4) +
+      ')">' +
+      "<title>" +
+      esc(taskTitle) +
+      '</title><g class="corner-face"><rect x="-13" y="-13" width="26" height="26"/>' +
+      glyph("document", -9, -9, 18, "currentColor") +
+      "</g></g>";
   const port = dense ? 12 : first ? 10 : 9;
   const offset = first ? 14 : sg || n.children.length ? (dense ? 13 : 10) : 4;
   const always = first || sg || n.children.length > 0;
@@ -154,12 +193,14 @@ function nodeSVG(n, short) {
     " " +
     y +
     ')"><g>' +
-    '<g role="button" class="node" tabindex="0" data-node="' +
+    '<g role="button" class="node' +
+    (fixed ? " fixed" : "") +
+    '" tabindex="0" data-node="' +
     u.id +
     '" aria-label="' +
     esc(
       label(u) +
-        " bearbeiten, " +
+        (owner ? " gesperrt, " : " bearbeiten, ") +
         u.type +
         (sg ? ", " + u.scope : "") +
         staffing +
@@ -186,26 +227,31 @@ function nodeSVG(n, short) {
     '"/>' +
     text +
     "</g>" +
-    '<g transform="translate(0 ' +
-    (n.h + offset) +
-    ')" role="button" class="adder' +
-    (always ? "" : " on-demand") +
-    '" data-add="' +
-    u.id +
-    '" tabindex="0" aria-label="Einheit unter ' +
-    esc(label(u)) +
-    ' hinzufügen"><title>Einheit unter ' +
-    esc(label(u)) +
-    " hinzufügen</title>" +
-    '<rect x="-16" y="-15" width="32" height="30" fill="transparent"/><rect class="port" x="' +
-    -port +
-    '" y="' +
-    -port +
-    '" width="' +
-    port * 2 +
-    '" height="' +
-    port * 2 +
-    '"/><path class="plus" d="M-3.5 0h7M0 -3.5v7"/></g></g></g>'
+    lock +
+    tasks +
+    (owner
+      ? ""
+      : '<g transform="translate(0 ' +
+        (n.h + offset) +
+        ')" role="button" class="adder' +
+        (always ? "" : " on-demand") +
+        '" data-add="' +
+        u.id +
+        '" tabindex="0" aria-label="Einheit unter ' +
+        esc(label(u)) +
+        ' hinzufügen"><title>Einheit unter ' +
+        esc(label(u)) +
+        " hinzufügen</title>" +
+        '<rect x="-16" y="-15" width="32" height="30" fill="transparent"/><rect class="port" x="' +
+        -port +
+        '" y="' +
+        -port +
+        '" width="' +
+        port * 2 +
+        '" height="' +
+        port * 2 +
+        '"/><path class="plus" d="M-3.5 0h7M0 -3.5v7"/></g>') +
+    "</g></g>"
   );
 }
 export { esc, label, freeSlot, nodeSVG };

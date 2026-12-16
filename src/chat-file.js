@@ -46,10 +46,14 @@ function turnData(turn) {
       ...new Set(result.webSources.filter((url) => typeof url === "string" && url && validSource(url))),
     ];
   }
-  if (result.plan && turn.changes) {
+  if (result.plan) {
+    if (turn.standId !== undefined) {
+      check(/^[\w-]{1,100}$/.test(text(turn.standId)));
+      clean.standId = turn.standId;
+    }
     answer.imported = !!result.imported;
     answer.plan = planData(result.plan, answer.imported);
-    clean.changes = turn.changes.map(text);
+    if (turn.changes) clean.changes = turn.changes.map(text);
     if (turn.stamp) clean.stamp = text(turn.stamp);
   }
   return clean;

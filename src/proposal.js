@@ -10,6 +10,7 @@ import {
   types,
   validate,
   validPerson,
+  verifyBranchLocks,
 } from "./model.js";
 
 // Both the API and the local preview use this small, explicit set of operations.
@@ -178,6 +179,7 @@ export function prepareVariant(stand, variants, plan, sources = []) {
   describe(draft, variants, plan);
   const index = new Map(draft.units.map((u) => [u.id, u]));
   const changes = [];
+  const previousTasks = new Map();
   for (const op of plan.operations) {
     const u = index.get(op.id),
       parent = index.get(op.parent);
@@ -205,6 +207,7 @@ export function prepareVariant(stand, variants, plan, sources = []) {
     switch (op.action) {
       case "move":
         if (u.id === rootId) reject();
+        if (u.parent === (parent?.id || null)) break;
         changes.push(
           unitLabel(u) + " · " + unitLabel(draft.units.find((v) => v.id === u.parent)) + " → " + destination,
         );
@@ -221,17 +224,20 @@ export function prepareVariant(stand, variants, plan, sources = []) {
           (prop === "area" && op.value.length > 200)
         )
           reject();
+        if (u[prop] === op.value) break;
         const field = { scope: "Ausrichtung", area: "Sozialraum", code: "Kürzel" }[prop];
         changes.push(unitLabel(u) + " · " + field + " · " + (u[prop] || "–") + " → " + (op.value || "–"));
         u[prop] = op.value;
         break;
       }
       case "rename":
+        if (u.name === op.name) break;
         changes.push("Umbenennen · " + unitLabel(u) + " → " + op.name);
         u.name = op.name;
         break;
       case "vk":
         if (op.vk !== null && !validVK(op.vk)) reject();
+        if ((u.vk ?? null) === op.vk) break;
         changes.push(
           "Eigene Stellenanteile für " + unitLabel(u) + " · " + formatVK(u.vk) + " → " + formatVK(op.vk),
         );
@@ -239,6 +245,8 @@ export function prepareVariant(stand, variants, plan, sources = []) {
         else u.vk = op.vk;
         break;
       case "tasks":
+        if (u.tasks === op.tasks) break;
+        if (u.tasks) previousTasks.set(changes.length, u.tasks);
         changes.push("Aufgaben für " + unitLabel(u) + " → " + (op.tasks || "entfernen"));
         u.tasks = op.tasks;
         break;
@@ -251,6 +259,13 @@ export function prepareVariant(stand, variants, plan, sources = []) {
       case "person": {
         const person = { name: op.name, role: op.role, source: op.source };
         if (!validPerson(person) || (op.source && !sources.includes(op.source))) reject();
+        if (
+          u.people?.some(
+            (p) =>
+              p.name === person.name && p.role === person.role && (p.source || "") === (person.source || ""),
+          )
+        )
+          break;
         (u.people ??= []).push(person);
         changes.push(
           unitLabel(u) +
@@ -272,5 +287,6 @@ export function prepareVariant(stand, variants, plan, sources = []) {
     current: draft.id,
     variants: [{ ...stand, id: "ist" }, draft],
   });
-  return { draft, changes };
+  verifyBranchLocks(stand.units, draft.units);
+  return { draft, changes, previousTasks };
 }

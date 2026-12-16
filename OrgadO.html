@@ -181,7 +181,36 @@
 #agent .proposal li + li {
   margin-top: 6px;
 }
-#agent .proposal button {
+#agent .earlier-plan {
+  scroll-margin-top: 48px;
+}
+#agent .earlier-plan > summary span,
+#agent .proposal-status summary {
+  color: var(--blue-dark);
+  font-weight: 600;
+  margin-top: 6px;
+}
+#agent .earlier-plan > summary span {
+  display: block;
+}
+#agent .earlier-plan p {
+  margin: 8px 0;
+}
+#agent .review-warning {
+  border-left: 3px solid #ae7428;
+  padding: 8px 10px;
+  background: #fff7e7;
+  color: #724912;
+  font-size: 13px;
+}
+#agent .proposal .previous-tasks p {
+  margin: 0;
+  background: white;
+  padding: 8px;
+  white-space: pre-wrap;
+}
+#agent .proposal button,
+#agent .earlier-plan button {
   white-space: normal;
   height: auto;
   padding: 10px;
@@ -921,6 +950,111 @@
   }
 }
 
+/* src/task-cards.css */
+#task-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+#task-layer > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke: #6379a8;
+  stroke-width: 1.5;
+}
+.task-card {
+  position: absolute;
+  width: min(292px, calc(100% - 14px));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 14px);
+  background: white;
+  border: 1px solid #c8d1e2;
+  border-top: 3px solid var(--blue);
+  box-shadow: 0 6px 20px #18284a22, 0 1px 3px #16264511;
+  pointer-events: auto;
+}
+.task-card:focus-within,
+.task-card:hover {
+  z-index: 2;
+  border-top-color: #263859;
+}
+.task-card header {
+  display: flex;
+  align-items: center;
+  background: #f0f3f9;
+  min-height: 36px;
+  padding-left: 11px;
+  color: var(--blue-dark);
+  font-size: 13px;
+}
+.task-card strong {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.task-card button {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.task-card button:not(:disabled):hover {
+  background: #dce4f2;
+}
+.task-card .task-save:not(:disabled) {
+  color: white;
+  background: var(--blue);
+}
+.task-card .task-save:not(:disabled):hover {
+  background: var(--blue-dark);
+}
+.task-card:not(:focus-within):not(.dirty) .task-save {
+  display: none;
+}
+.task-card textarea {
+  height: 122px;
+  max-height: min(360px, 42vh);
+  min-height: 62px;
+  resize: vertical;
+  border: 0;
+  padding: 10px 11px;
+  line-height: 1.5;
+  overscroll-behavior: contain;
+}
+.task-card textarea:focus {
+  box-shadow: inset 0 0 0 1px #7f95bf;
+}
+.task-card p {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 5px 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.task-card.dirty p {
+  color: #885416;
+}
+#board:has(#stage.dragging) .task-card {
+  pointer-events: none;
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-card,
+  .task-card .task-save {
+    animation: task-appear 160ms var(--ease);
+  }
+  @keyframes task-appear {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
 /* src/styles.css */
 :root {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1439,7 +1573,64 @@ h1 {
 .node.target .outline {
   opacity: 1;
 }
-.node:not([data-node=root]) {
+#chart :is(.task-toggle, .branch-lock) {
+  color: var(--blue-dark);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  outline: none;
+}
+.corner-face {
+  transform: scale(var(--corner-scale, 1));
+}
+.corner-face rect {
+  fill: white;
+  stroke: #c1ccdf;
+}
+#chart :is(.branch-lock.locked, .branch-lock.inherited, .branch-lock:hover, .task-toggle[aria-expanded=true], .task-toggle:hover) {
+  color: white;
+}
+:is(.branch-lock.locked, .branch-lock.inherited, .branch-lock:hover, .task-toggle[aria-expanded=true], .task-toggle:hover) rect {
+  fill: #273859;
+  stroke: white;
+}
+#chart :is(.task-toggle, .branch-lock):focus-visible rect {
+  stroke: #ecaa42;
+  stroke-width: 2.5;
+}
+#chart .item:is(:hover, :focus-within) :is(.branch-lock, .task-toggle),
+#chart .branch-lock.locked,
+#chart .task-toggle:is([aria-expanded=true], .dirty) {
+  opacity: 1;
+  pointer-events: auto;
+}
+#chart .task-toggle.dirty rect {
+  stroke: #da8a2b;
+  stroke-width: 2.5;
+}
+@media (hover: none) {
+  #chart .item .task-toggle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+#chart .item .branch-lock.inherited {
+  pointer-events: none;
+}
+#chart.dragging .item :is(.branch-lock, .task-toggle) {
+  pointer-events: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .branch-lock,
+  .task-toggle {
+    transition: opacity 140ms ease;
+  }
+  .corner-face rect {
+    transition: fill 140ms ease;
+  }
+}
+.node:not([data-node=root]):not(.fixed) {
   cursor: grab;
   touch-action: none;
 }
@@ -1858,6 +2049,23 @@ dialog form {
 }
 #editor .fields {
   flex: 1;
+}
+#unit-data {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+#lock-option {
+  font-size: 13px;
+}
+#lock-option .hint {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .save-check {
   display: flex;
@@ -2711,6 +2919,9 @@ td button {
   .foot,
   .switcher,
   .adder,
+  .branch-lock,
+  .task-toggle,
+  #task-layer,
   .outline,
   #notice,
   dialog,
@@ -2837,7 +3048,7 @@ td button {
             <button id="print" data-i="print">Drucken / PDF</button>
             <hr />
             <div class="menu-label" id="save-state">Lokal im Browser gespeichert</div>
-            <div class="menu-label">OrgadO 0.5.3</div>
+            <div class="menu-label">OrgadO 0.5.5</div>
             <button id="updates-open" data-i="refresh" hidden><span>Nach Updates suchen</span></button>
           </div>
         </div>
@@ -2887,6 +3098,7 @@ td button {
             ></svg>
           </div>
         </div>
+        <div id="task-layer"></div>
       </div>
       <div class="foot" id="foot">
         <div id="legend" class="legend"></div>
@@ -3156,109 +3368,115 @@ td button {
           <button class="square" type="button" data-i="close" data-close aria-label="Schließen"></button>
         </div>
         <div class="fields">
-          <label class="field"
-            >Bezeichnung<input
-              id="name"
-              required
-              maxlength="110"
-              autocomplete="off"
-              placeholder="z. B. Jugendhaus Nord"
-          /></label>
-          <div class="pair">
-            <label class="field">Typ<select id="type"></select></label>
-            <label class="field" id="code-label"
-              >Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"
-            /></label>
-          </div>
-          <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
-          <label class="field" id="staff-label" hidden
-            >Position unter der Abteilungsleitung
-            <select id="staff-layout">
-              <option value="side">Seitlich links über den Sachgebieten</option>
-              <option value="line">In der Reihe der Sachgebiete</option>
-            </select>
+          <label id="lock-option" class="save-check" hidden>
+            <input id="locked" type="checkbox" aria-labelledby="lock-label" aria-describedby="lock-hint" />
+            <span><span id="lock-label">Zweig sperren</span><span id="lock-hint" class="hint"></span></span>
           </label>
-          <label class="field" id="scope-label"
-            >Ausrichtung<select id="scope">
-              <option>Dezentral</option>
-              <option>Zentral</option>
-              <option>Gemischt</option>
-            </select></label
-          >
-          <section id="staffing" aria-label="Stellenanteile">
+          <fieldset id="unit-data">
             <label class="field"
-              >Eigene Stellenanteile (VK)<input
-                id="vk"
-                type="text"
-                inputmode="decimal"
+              >Bezeichnung<input
+                id="name"
+                required
+                maxlength="110"
                 autocomplete="off"
-                placeholder="z. B. 0,75"
-                aria-describedby="vk-hint"
+                placeholder="z. B. Jugendhaus Nord"
             /></label>
-            <div class="vk-summary">
-              <span>Untereinheiten</span><output id="vk-children"></output><strong>Gesamt</strong
-              ><output id="vk-total" aria-live="polite"></output>
+            <div class="pair">
+              <label class="field">Typ<select id="type"></select></label>
+              <label class="field" id="code-label"
+                >Kürzel<input id="code" maxlength="24" placeholder="z. B. SG 01" autocomplete="off"
+              /></label>
             </div>
-            <span class="hint" id="vk-hint"
-              >Nur die eigenen Vollzeitstellen eintragen. Anteile der Untereinheiten werden automatisch
-              addiert.</span
+            <label class="field" id="parent-label">Übergeordnete Einheit<select id="parent"></select></label>
+            <label class="field" id="staff-label" hidden
+              >Position unter der Abteilungsleitung
+              <select id="staff-layout">
+                <option value="side">Seitlich links über den Sachgebieten</option>
+                <option value="line">In der Reihe der Sachgebiete</option>
+              </select>
+            </label>
+            <label class="field" id="scope-label"
+              >Ausrichtung<select id="scope">
+                <option>Dezentral</option>
+                <option>Zentral</option>
+                <option>Gemischt</option>
+              </select></label
             >
-          </section>
-          <section id="personnel" aria-label="Personen und Leitung">
-            <div class="inline">
-              <h3>Personen und Leitung</h3>
-              <button type="button" class="btn" id="person-add" data-i="plus">Person</button>
-            </div>
-            <div id="person-list"></div>
-            <datalist id="person-roles">
-              <option>Abteilungsleitung</option>
-              <option>Sachgebietsleitung</option>
-              <option>Referatsleitung</option>
-              <option>Stabsstellenleitung</option>
-              <option>Teamleitung</option>
-              <option>Leitung</option>
-              <option>Stellvertretung</option>
-              <option>Mitarbeit</option>
-            </datalist>
-          </section>
-          <fieldset id="card-color">
-            <legend>Kartenfarbe</legend>
-            <div class="color-heading">
-              <output id="color-preview" aria-live="polite"></output>
-              <button type="button" id="reset-color">Standardfarbe</button>
-            </div>
-            <div id="swatches"></div>
+            <section id="staffing" aria-label="Stellenanteile">
+              <label class="field"
+                >Eigene Stellenanteile (VK)<input
+                  id="vk"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="z. B. 0,75"
+                  aria-describedby="vk-hint"
+              /></label>
+              <div class="vk-summary">
+                <span>Untereinheiten</span><output id="vk-children"></output><strong>Gesamt</strong
+                ><output id="vk-total" aria-live="polite"></output>
+              </div>
+              <span class="hint" id="vk-hint"
+                >Nur die eigenen Vollzeitstellen eintragen. Anteile der Untereinheiten werden automatisch
+                addiert.</span
+              >
+            </section>
+            <section id="personnel" aria-label="Personen und Leitung">
+              <div class="inline">
+                <h3>Personen und Leitung</h3>
+                <button type="button" class="btn" id="person-add" data-i="plus">Person</button>
+              </div>
+              <div id="person-list"></div>
+              <datalist id="person-roles">
+                <option>Abteilungsleitung</option>
+                <option>Sachgebietsleitung</option>
+                <option>Referatsleitung</option>
+                <option>Stabsstellenleitung</option>
+                <option>Teamleitung</option>
+                <option>Leitung</option>
+                <option>Stellvertretung</option>
+                <option>Mitarbeit</option>
+              </datalist>
+            </section>
+            <fieldset id="card-color">
+              <legend>Kartenfarbe</legend>
+              <div class="color-heading">
+                <output id="color-preview" aria-live="polite"></output>
+                <button type="button" id="reset-color">Standardfarbe</button>
+              </div>
+              <div id="swatches"></div>
+            </fieldset>
+            <label class="field"
+              >Aufgaben<textarea
+                id="tasks"
+                rows="3"
+                maxlength="6000"
+                placeholder="Wofür ist die Einheit verantwortlich?"
+              ></textarea>
+            </label>
+            <details id="details">
+              <summary>Fachliches Profil</summary>
+              <div class="more">
+                <label class="field"
+                  >Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"
+                /></label>
+                <label class="field">Zielgruppen<input id="audience" maxlength="300" /></label>
+                <label class="field"
+                  >Funktion im Gesamtsystem<input
+                    id="function"
+                    maxlength="300"
+                    placeholder="z. B. Fachberatung, Koordination"
+                /></label>
+                <label class="field"
+                  >Organisationsprinzipien<textarea
+                    id="principles"
+                    maxlength="1500"
+                    placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"
+                  ></textarea>
+                </label>
+              </div>
+            </details>
           </fieldset>
-          <label class="field"
-            >Aufgaben<textarea
-              id="tasks"
-              rows="3"
-              maxlength="6000"
-              placeholder="Wofür ist die Einheit verantwortlich?"
-            ></textarea>
-          </label>
-          <details id="details">
-            <summary>Fachliches Profil</summary>
-            <div class="more">
-              <label class="field"
-                >Sozialraum<input id="area" maxlength="200" placeholder="Stadtteil oder stadtweit"
-              /></label>
-              <label class="field">Zielgruppen<input id="audience" maxlength="300" /></label>
-              <label class="field"
-                >Funktion im Gesamtsystem<input
-                  id="function"
-                  maxlength="300"
-                  placeholder="z. B. Fachberatung, Koordination"
-              /></label>
-              <label class="field"
-                >Organisationsprinzipien<textarea
-                  id="principles"
-                  maxlength="1500"
-                  placeholder="z. B. Sozialraumorientierung, Bündelung von Fachwissen"
-                ></textarea>
-              </label>
-            </div>
-          </details>
           <section id="stand-info" aria-labelledby="stand-title">
             <div class="inline">
               <h3 id="stand-title">Bearbeitet wird:</h3>
@@ -3290,7 +3508,7 @@ td button {
       </header>
       <div class="fields">
         <div>
-          <p class="hint">Installierte Version 0.5.3 · Windows x64</p>
+          <p class="hint">Installierte Version 0.5.5 · Windows x64</p>
           <h3 id="updates-status" role="status"></h3>
           <progress id="updates-progress" max="100" aria-label="Fortschritt" hidden></progress>
           <p id="updates-info"></p>
@@ -3593,7 +3811,7 @@ td button {
       all.add(v.id);
       const map = /* @__PURE__ */ new Map();
       for (const u of v.units) {
-        if (!validId(u.id) || map.has(u.id) || !fields.every((f) => str(u[f])) || !u.name.trim() || !str(u.name, 110) || !str(u.code, 24) || !Object.hasOwn(types, u.type) || u.vk !== void 0 && !validVK(u.vk) || u.people !== void 0 && (!Array.isArray(u.people) || u.people.length > 100 || !u.people.every(validPerson)) || u.staffLayout !== void 0 && !["side", "line"].includes(u.staffLayout) || u.color !== void 0 && (typeof u.color !== "string" || !Object.hasOwn(colors, u.color)) || !scopes.includes(u.scope))
+        if (!validId(u.id) || map.has(u.id) || !fields.every((f) => str(u[f])) || !u.name.trim() || !str(u.name, 110) || !str(u.code, 24) || !Object.hasOwn(types, u.type) || u.vk !== void 0 && !validVK(u.vk) || u.people !== void 0 && (!Array.isArray(u.people) || u.people.length > 100 || !u.people.every(validPerson)) || u.staffLayout !== void 0 && !["side", "line"].includes(u.staffLayout) || u.color !== void 0 && (typeof u.color !== "string" || !Object.hasOwn(colors, u.color)) || u.locked !== void 0 && typeof u.locked !== "boolean" || !scopes.includes(u.scope))
           invalid();
         if (u.id === rootId !== (u.type === "Abteilung") || u.id === rootId && u.parent !== null) invalid();
         if (u.position !== void 0 && (!u.position || ![u.position.x, u.position.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6)))
@@ -3612,6 +3830,51 @@ td button {
     }
     if (!all.has(p.current)) invalid();
     return p;
+  }
+  function branchLocks(units2) {
+    const owners = /* @__PURE__ */ new Map(), fixed = /* @__PURE__ */ new Set();
+    if (!units2.some((u) => u.locked)) return { owners, fixed };
+    const parents = new Map(units2.map((u) => [u.id, u]));
+    for (const unit of units2) {
+      let owner;
+      for (let u = unit; u; u = parents.get(u.parent)) {
+        if (u.locked) owner = u;
+        if (unit.locked) fixed.add(u.id);
+      }
+      if (owner) {
+        owners.set(unit.id, owner);
+        fixed.add(unit.id);
+      }
+    }
+    return { owners, fixed };
+  }
+  var LockedBranchError = class extends Error {
+  };
+  function verifyBranchLocks(before, after, allowUnlock = false) {
+    const { owners, fixed } = branchLocks(before);
+    if (!owners.size) return;
+    const next = new Map(after.map((u) => [u.id, u]));
+    function reject(unit) {
+      throw new LockedBranchError(
+        "„" + unit.name + "“ ist durch eine Zweigsperre geschützt. Der Zweig und seine Zuordnung müssen unverändert bleiben."
+      );
+    }
+    for (const unit of before) {
+      if (!fixed.has(unit.id)) continue;
+      const updated = next.get(unit.id);
+      const owner = owners.get(unit.id);
+      if (!updated) reject(owner ?? unit);
+      if (owner) {
+        const unlocked = allowUnlock && owner === unit && !updated.locked;
+        const expected = unlocked ? { ...unit } : unit;
+        if (unlocked) delete expected.locked;
+        if (JSON.stringify(expected) !== JSON.stringify(updated)) reject(owner);
+      } else if (unit.parent !== updated.parent || JSON.stringify(unit.position) !== JSON.stringify(updated.position) || unit.parent === rootId && (unit.type === "Stabsstelle" && unit.staffLayout !== "line") !== (updated.type === "Stabsstelle" && updated.staffLayout !== "line"))
+        reject(unit);
+    }
+    for (const unit of after) {
+      if (owners.has(unit.parent) && !owners.has(unit.id)) reject(owners.get(unit.parent));
+    }
   }
   function descendants(id, units2) {
     const found = /* @__PURE__ */ new Set([id]), queue = [id];
@@ -3646,6 +3909,10 @@ td button {
 
   // src/icons.js
   var paths = {
+    document: "M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6",
+    disk: "M3 3h15l3 3v15H3zM7 3v6h9V3M7 21v-8h10v8",
+    lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+    unlock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3",
     dock: "M3 4h18v16H3zM15 4v16M6 12h6m-3-3 3 3-3 3",
     undock: "M3 4h18v16H3zM15 4v16M12 12H6m3-3-3 3 3 3",
     refresh: "M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6",
@@ -3722,8 +3989,12 @@ td button {
     }
     return initial.y - above.y < below.y - initial.y ? above : below;
   }
-  function nodeSVG(n, short) {
+  function nodeSVG(n, short, locks2) {
     const { x: x2, y, w, first, sg, lines, leading, size, pre, u, dense, persons } = n;
+    const owner = locks2?.owners.get(u.id);
+    const fixed = locks2?.fixed.has(u.id);
+    const inherited = owner && owner !== u;
+    const lockTitle = inherited ? "Gesperrt durch „" + label(owner) + "“" : (owner ? "Zweig entsperren" : "Zweig sperren") + " · " + label(u);
     const h = n.h - n.badgeHeight - (persons.length ? persons.length * 15 + 10 : 0);
     const { fill, ink, detail, symbol } = unitColors(u);
     const staffing = n.badgeHeight ? " · Erfasst insgesamt " + formatVK(n.vk.total) + " · Eigen " + formatVK(u.vk) + " · Untereinheiten " + formatVK(n.vk.subtotal) : "";
@@ -3763,18 +4034,21 @@ td button {
     }
     if (n.badgeHeight) {
       const value = (n.vk.subtotal === void 0 ? "" : "Σ ") + formatVK(n.vk.total);
-      const width = Math.min(w - 8, Math.ceil(value.length * 8 + 14));
+      const width = Math.min(w - (owner && !inherited ? 33 : 8), Math.ceil(value.length * 8 + 14));
       const size2 = Math.min(13, (width - 8) / (value.length * 0.59));
       const badgeFill = ink === "#ffffff" ? "#ffffff" : "#263859";
       const badgeInk = ink === "#ffffff" ? "#263859" : "#ffffff";
       text2 = '<g transform="translate(0 ' + n.badgeHeight + ')">' + text2 + '</g><g class="vk-badge" transform="translate(4 4)" pointer-events="none"><rect x="' + -w / 2 + '" width="' + width + '" height="20" fill="' + badgeFill + '" opacity=".94"/>' + txt(value, (width - w) / 2, 10.5, size2, 650, badgeInk) + "</g>";
     }
+    const lock = !locks2 ? "" : '<g class="branch-lock' + (inherited ? " inherited" : owner ? " locked" : "") + '" transform="translate(' + (w / 2 - 9) + ' 4)" ' + (inherited ? 'aria-hidden="true"' : 'role="button" tabindex="0" data-lock="' + u.id + '" aria-label="' + esc(lockTitle) + '"') + "><title>" + esc(lockTitle) + '</title><g class="corner-face"><rect x="-13" y="-13" width="26" height="26"/>' + glyph(owner ? "lock" : "unlock", -9, -9, 18, "currentColor") + "</g></g>";
+    const taskTitle = "Aufgaben · " + label(u);
+    const tasks2 = !locks2 ? "" : '<g class="task-toggle" role="button" tabindex="0" aria-expanded="false" data-tasks="' + u.id + '" aria-label="' + esc(taskTitle) + '" transform="translate(' + (-w / 2 + 9) + " " + (n.h - 4) + ')"><title>' + esc(taskTitle) + '</title><g class="corner-face"><rect x="-13" y="-13" width="26" height="26"/>' + glyph("document", -9, -9, 18, "currentColor") + "</g></g>";
     const port = dense ? 12 : first ? 10 : 9;
     const offset = first ? 14 : sg || n.children.length ? dense ? 13 : 10 : 4;
     const always = first || sg || n.children.length > 0;
-    return '<g class="item" transform="translate(' + x2 + " " + y + ')"><g><g role="button" class="node" tabindex="0" data-node="' + u.id + '" aria-label="' + esc(
-      label(u) + " bearbeiten, " + u.type + (sg ? ", " + u.scope : "") + staffing + (u.people?.length ? ", " + peopleText(u) : "")
-    ) + '"><title>' + esc(title) + '</title><rect class="outline" x="' + (-w / 2 - 3) + '" y="-3" width="' + (w + 6) + '" height="' + (n.h + 6) + '"/><rect class="card" x="' + -w / 2 + '" y="0" width="' + w + '" height="' + n.h + '" fill="' + fill + '"/>' + text2 + '</g><g transform="translate(0 ' + (n.h + offset) + ')" role="button" class="adder' + (always ? "" : " on-demand") + '" data-add="' + u.id + '" tabindex="0" aria-label="Einheit unter ' + esc(label(u)) + ' hinzufügen"><title>Einheit unter ' + esc(label(u)) + ' hinzufügen</title><rect x="-16" y="-15" width="32" height="30" fill="transparent"/><rect class="port" x="' + -port + '" y="' + -port + '" width="' + port * 2 + '" height="' + port * 2 + '"/><path class="plus" d="M-3.5 0h7M0 -3.5v7"/></g></g></g>';
+    return '<g class="item" transform="translate(' + x2 + " " + y + ')"><g><g role="button" class="node' + (fixed ? " fixed" : "") + '" tabindex="0" data-node="' + u.id + '" aria-label="' + esc(
+      label(u) + (owner ? " gesperrt, " : " bearbeiten, ") + u.type + (sg ? ", " + u.scope : "") + staffing + (u.people?.length ? ", " + peopleText(u) : "")
+    ) + '"><title>' + esc(title) + '</title><rect class="outline" x="' + (-w / 2 - 3) + '" y="-3" width="' + (w + 6) + '" height="' + (n.h + 6) + '"/><rect class="card" x="' + -w / 2 + '" y="0" width="' + w + '" height="' + n.h + '" fill="' + fill + '"/>' + text2 + "</g>" + lock + tasks2 + (owner ? "" : '<g transform="translate(0 ' + (n.h + offset) + ')" role="button" class="adder' + (always ? "" : " on-demand") + '" data-add="' + u.id + '" tabindex="0" aria-label="Einheit unter ' + esc(label(u)) + ' hinzufügen"><title>Einheit unter ' + esc(label(u)) + ' hinzufügen</title><rect x="-16" y="-15" width="32" height="30" fill="transparent"/><rect class="port" x="' + -port + '" y="' + -port + '" width="' + port * 2 + '" height="' + port * 2 + '"/><path class="plus" d="M-3.5 0h7M0 -3.5v7"/></g>') + "</g></g>";
   }
 
   // src/layout.js
@@ -3818,7 +4092,7 @@ td button {
     if (line) lines.push(line);
     return lines;
   }
-  function layoutChart({ units: units2, width, height, fullRows: fullRows2, autoFit: autoFit2, zoom: zoom2, showVK = true }) {
+  function layoutChart({ units: units2, width, height, fullRows: fullRows2, autoFit: autoFit2, zoom: zoom2, showVK = true, locks: locks2 }) {
     const staffing = showVK ? vkTotals(units2) : /* @__PURE__ */ new Map();
     const root = units2.find((u) => u.id === rootId);
     const short = height < 490, gutter = width < 800 ? 12 : 30;
@@ -3973,7 +4247,7 @@ td button {
       }
       place(tree, 0, 0, staffBottom);
       const links = '<g class="links" fill="none" stroke="#a9b0bd" stroke-width="1.25"><path d="' + edges.join(" ") + '"/></g>';
-      return { w: tree.tw, h: far, html: links + rendered.map((n) => nodeSVG(n, short)).join("") };
+      return { w: tree.tw, h: far, html: links + rendered.map((n) => nodeSVG(n, short, locks2)).join("") };
     }
     const pad = width < 900 ? 12 : 24, main = branch(root);
     const mainBounds2 = {
@@ -4150,7 +4424,7 @@ td button {
 
   // src/updates.js
   var $2 = (id) => document.getElementById(id);
-  async function enableUpdates(desktop3, agent2, notify2) {
+  async function enableUpdates(desktop3, agent2, notify2, tasks2) {
     const dialog = $2("updates");
     const open = $2("updates-open");
     const files = $2("files");
@@ -4162,6 +4436,7 @@ td button {
     function restartBlocker() {
       if (!$2("io-warning").hidden || !$2("chat-warning").hidden)
         return "Die lokale Sicherung ist gestört. Prüfe vor dem Neustart dein Projekt und den KI-Verlauf.";
+      if (tasks2.pending()) return "Speichere oder verwirf zuerst deine offenen Aufgabenentwürfe.";
       if (agent2.hasPendingInput())
         return "Schließe zuerst die laufende KI-Anfrage ab oder sende bzw. entferne den Entwurf und seine Anhänge.";
       return "";
@@ -4244,6 +4519,224 @@ td button {
       if (["idle", "current", "error"].includes(state.phase)) desktop3.update("check");
     };
     if (initial.automatic && initial.phase === "idle") desktop3.update("check");
+  }
+
+  // src/task-cards.js
+  function taskCards({ chart: chart2, canvas: canvas2, current: current2, get: get2, protectedBy, exists, save: save2, notify: notify2 }) {
+    const layer = document.getElementById("task-layer");
+    const cards = /* @__PURE__ */ new Map();
+    const key2 = (id) => current2().id + ":" + id;
+    let frame;
+    function schedule() {
+      if (!frame && cards.size) frame = requestAnimationFrame(position);
+    }
+    canvas2.addEventListener("scroll", schedule);
+    const resize = new ResizeObserver(schedule);
+    resize.observe(layer);
+    function position() {
+      frame = 0;
+      const bounds = layer.getBoundingClientRect();
+      if (!bounds.width) return;
+      const used = [];
+      const visible = [];
+      for (const card of cards.values()) {
+        if (card.panel.hidden || !card.anchor) continue;
+        const rect = card.anchor.getBoundingClientRect();
+        const x2 = rect.left + rect.width / 2 - bounds.left, y = rect.top + rect.height / 2 - bounds.top;
+        card.panel.style.visibility = x2 < 0 || y < 0 || x2 > bounds.width || y > bounds.height ? "hidden" : "";
+        if (!card.panel.style.visibility)
+          visible.push({ card, x: x2, y, w: card.panel.offsetWidth, h: card.panel.offsetHeight });
+      }
+      visible.sort((a3, b) => a3.x - b.x);
+      const step = (visible[0]?.w || 0) + 10;
+      const row = visible.length > 1 && step * visible.length + 4 <= bounds.width && visible.every((item) => Math.abs(item.y - visible[0].y) < 12);
+      let nextLeft = 7;
+      for (const [index, { card, x: x2, y, w, h }] of visible.entries()) {
+        const below = y + 21;
+        const above = y - h - 21;
+        const left = row ? clamp(x2 - w / 2, nextLeft, bounds.width - (visible.length - index) * step + 3) : x2 - 14;
+        nextLeft = left + step;
+        const spots = [
+          [left, below],
+          [x2 - w + 14, below],
+          [left, above],
+          [x2 - w + 14, above],
+          [x2 + 22, y - h / 2],
+          [x2 - w - 22, y - h / 2]
+        ];
+        for (const other of used)
+          spots.push(
+            [other.right + 10, below],
+            [other.left - w - 10, below],
+            [left, other.bottom + 10],
+            [left, other.top - h - 10]
+          );
+        let best, score = Infinity;
+        for (const [sx, sy] of spots) {
+          const l = clamp(sx, 7, bounds.width - w - 7), t = clamp(sy, 7, bounds.height - h - 7);
+          const r = l + w, b = t + h;
+          let cost = Math.abs(l - left) + Math.abs(t - below);
+          for (const other of used)
+            cost += Math.max(0, Math.min(r, other.right) - Math.max(l, other.left) + 8) * Math.max(0, Math.min(b, other.bottom) - Math.max(t, other.top) + 8);
+          for (const pin of visible)
+            if (pin.x > l - 16 && pin.x < r + 16 && pin.y > t - 16 && pin.y < b + 16) cost += 1e5;
+          if (cost < score) {
+            score = cost;
+            best = { left: l, top: t, right: r, bottom: b };
+          }
+        }
+        used.push(best);
+        card.panel.style.left = Math.round(best.left) + "px";
+        card.panel.style.top = Math.round(best.top) + "px";
+        const tipX = clamp(x2, best.left, best.right), tipY = clamp(y, best.top, best.bottom);
+        const distance = Math.hypot(tipX - x2, tipY - y);
+        const inset = distance ? Math.min(1, 12 / distance) : 0;
+        card.line.setAttribute(
+          "d",
+          "M" + (x2 + (tipX - x2) * inset) + " " + (y + (tipY - y) * inset) + " L" + tipX + " " + tipY
+        );
+        card.line.style.visibility = "";
+      }
+      for (const card of cards.values())
+        if (card.panel.hidden || card.panel.style.visibility) card.line.style.visibility = "hidden";
+      if (visible.length && chart2.getAnimations({ subtree: true }).some((a3) => a3.playState === "running"))
+        schedule();
+    }
+    const links = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    layer.append(links);
+    function button(action, glyph, title) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = action;
+      btn.title = title;
+      btn.setAttribute("aria-label", title);
+      btn.innerHTML = icon(glyph);
+      return btn;
+    }
+    function create(id) {
+      const stand = current2().id;
+      const panel = document.createElement("section");
+      panel.style.visibility = "hidden";
+      panel.className = "task-card";
+      panel.dataset.taskCard = id;
+      const header = document.createElement("header");
+      const title = document.createElement("strong");
+      const apply = button("task-save", "disk", "Aufgaben speichern");
+      const reset = button("task-reset", "undo", "Entwurf verwerfen");
+      const close = button("task-close", "close", "Aufgaben schließen");
+      const input = document.createElement("textarea");
+      input.maxLength = 6e3;
+      input.placeholder = "Aufgaben eintragen …";
+      const hint = document.createElement("p");
+      hint.setAttribute("role", "status");
+      header.append(title, reset, apply, close);
+      panel.append(header, input, hint);
+      const line = document.createElementNS(links.namespaceURI, "path");
+      links.append(line);
+      layer.append(panel);
+      resize.observe(panel);
+      const card = { stand, id, panel, line, open: true, base: get2(id).tasks, dirty: false };
+      input.value = card.base;
+      function refresh() {
+        const unit = stand === current2().id && get2(id);
+        card.anchor = unit && chart2.querySelector('[data-tasks="' + id + '"]');
+        if (panel.hidden) panel.style.visibility = "hidden";
+        panel.hidden = !unit || !card.open;
+        if (!unit) return;
+        if (!card.dirty || input.value === unit.tasks) {
+          if (input.value !== unit.tasks) input.value = unit.tasks;
+          card.base = unit.tasks;
+          card.dirty = false;
+        }
+        const lock = protectedBy(id);
+        const conflict = unit.tasks !== card.base;
+        title.textContent = label(unit);
+        title.title = title.textContent;
+        panel.setAttribute("aria-label", "Aufgaben · " + label(unit));
+        input.setAttribute("aria-label", "Aufgaben für " + label(unit));
+        input.readOnly = !!lock;
+        apply.hidden = !!lock;
+        apply.disabled = conflict || !card.dirty;
+        reset.hidden = !card.dirty;
+        panel.classList.toggle("dirty", card.dirty);
+        hint.textContent = lock ? "Gesperrt durch „" + label(lock) + "“" : conflict ? "Aufgaben wurden zwischenzeitlich geändert. Kopiere deinen Text und verwirf den Entwurf, um die aktuelle Fassung zu laden." : card.dirty ? "Ungespeicherter Entwurf" : "";
+        hint.hidden = !hint.textContent;
+        card.anchor?.setAttribute("aria-expanded", String(card.open));
+        card.anchor?.classList.toggle("dirty", card.dirty);
+        schedule();
+      }
+      card.refresh = refresh;
+      input.oninput = () => {
+        card.dirty = input.value !== card.base;
+        refresh();
+      };
+      apply.onclick = () => {
+        if (stand !== current2().id || protectedBy(id) || !get2(id) || !card.dirty) return;
+        if (get2(id).tasks !== card.base) return refresh();
+        const value = input.value.trim();
+        card.dirty = false;
+        save2(id, value);
+        refresh();
+      };
+      reset.onclick = () => {
+        card.dirty = false;
+        refresh();
+        input.focus();
+      };
+      close.onclick = () => toggle(id);
+      panel.onkeydown = (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          if (!apply.hidden) apply.click();
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          toggle(id);
+          card.anchor?.focus({ preventScroll: true });
+        }
+      };
+      return card;
+    }
+    function remove(card) {
+      resize.unobserve(card.panel);
+      card.panel.remove();
+      card.line.remove();
+    }
+    function toggle(id) {
+      const k = key2(id);
+      let card = cards.get(k);
+      if (!card) {
+        card = create(id);
+        cards.set(k, card);
+      } else card.open = !card.open;
+      card.refresh();
+      if (card.open) {
+        cancelAnimationFrame(frame);
+        position();
+      }
+      if (!card.open) {
+        if (card.dirty)
+          notify2("Aufgabenentwurf bleibt bis zum Projektwechsel oder Schließen der App erhalten.");
+        else {
+          remove(card);
+          cards.delete(k);
+        }
+      }
+      return card;
+    }
+    return {
+      toggle,
+      schedule,
+      refresh() {
+        for (const card of cards.values()) card.refresh();
+        schedule();
+      },
+      clear() {
+        for (const card of cards.values()) remove(card);
+        cards.clear();
+      },
+      pending: () => [...cards.values()].some((card) => card.dirty && exists(card.stand, card.id))
+    };
   }
 
   // src/connection.js
@@ -4500,6 +4993,7 @@ td button {
     describe(draft, variants, plan);
     const index = new Map(draft.units.map((u) => [u.id, u]));
     const changes = [];
+    const previousTasks = /* @__PURE__ */ new Map();
     for (const op of plan.operations) {
       const u = index.get(op.id), parent = index.get(op.parent);
       if (["add", "move"].includes(op.action) && op.parent && !parent) reject();
@@ -4520,6 +5014,7 @@ td button {
       switch (op.action) {
         case "move":
           if (u.id === rootId) reject();
+          if (u.parent === (parent?.id || null)) break;
           changes.push(
             unitLabel(u) + " · " + unitLabel(draft.units.find((v) => v.id === u.parent)) + " → " + destination
           );
@@ -4532,17 +5027,20 @@ td button {
           const prop = op.action;
           if (typeof op.value !== "string" || prop === "scope" && !scopes.includes(op.value) || prop === "area" && op.value.length > 200)
             reject();
+          if (u[prop] === op.value) break;
           const field = { scope: "Ausrichtung", area: "Sozialraum", code: "Kürzel" }[prop];
           changes.push(unitLabel(u) + " · " + field + " · " + (u[prop] || "–") + " → " + (op.value || "–"));
           u[prop] = op.value;
           break;
         }
         case "rename":
+          if (u.name === op.name) break;
           changes.push("Umbenennen · " + unitLabel(u) + " → " + op.name);
           u.name = op.name;
           break;
         case "vk":
           if (op.vk !== null && !validVK(op.vk)) reject();
+          if ((u.vk ?? null) === op.vk) break;
           changes.push(
             "Eigene Stellenanteile für " + unitLabel(u) + " · " + formatVK(u.vk) + " → " + formatVK(op.vk)
           );
@@ -4550,6 +5048,8 @@ td button {
           else u.vk = op.vk;
           break;
         case "tasks":
+          if (u.tasks === op.tasks) break;
+          if (u.tasks) previousTasks.set(changes.length, u.tasks);
           changes.push("Aufgaben für " + unitLabel(u) + " → " + (op.tasks || "entfernen"));
           u.tasks = op.tasks;
           break;
@@ -4562,6 +5062,10 @@ td button {
         case "person": {
           const person = { name: op.name, role: op.role, source: op.source };
           if (!validPerson(person) || op.source && !sources.includes(op.source)) reject();
+          if (u.people?.some(
+            (p) => p.name === person.name && p.role === person.role && (p.source || "") === (person.source || "")
+          ))
+            break;
           (u.people ??= []).push(person);
           changes.push(
             unitLabel(u) + " · " + op.role + " hinzufügen → " + op.name + (op.source ? " · " + op.source : " · ohne Quellenbeleg")
@@ -4578,7 +5082,8 @@ td button {
       current: draft.id,
       variants: [{ ...stand, id: "ist" }, draft]
     });
-    return { draft, changes };
+    verifyBranchLocks(stand.units, draft.units);
+    return { draft, changes, previousTasks };
   }
 
   // src/chat-file.js
@@ -4625,10 +5130,14 @@ td button {
         ...new Set(result.webSources.filter((url) => typeof url === "string" && url && validSource(url)))
       ];
     }
-    if (result.plan && turn.changes) {
+    if (result.plan) {
+      if (turn.standId !== void 0) {
+        check(/^[\w-]{1,100}$/.test(text(turn.standId)));
+        clean.standId = turn.standId;
+      }
       answer.imported = !!result.imported;
       answer.plan = planData(result.plan, answer.imported);
-      clean.changes = turn.changes.map(text);
+      if (turn.changes) clean.changes = turn.changes.map(text);
       if (turn.stamp) clean.stamp = text(turn.stamp);
     }
     return clean;
@@ -7117,6 +7626,268 @@ Please report this to https://github.com/markedjs/marked.`;
     };
   }
 
+  // src/proposal-view.js
+  function impactTable(original, draft) {
+    function stats(stand) {
+      const groups = stand.units.filter((u) => u.type === "Sachgebiet");
+      const direct = stand.units.filter((u) => u.parent === rootId);
+      return [
+        groups.length,
+        ["Dezentral", "Zentral", "Gemischt"].map((s) => groups.filter((u) => u.scope === s).length).join(" / "),
+        direct.length,
+        formatVK(vkTotals(stand.units).get(rootId).total)
+      ];
+    }
+    const table = document.createElement("table");
+    const rows = [
+      "Sachgebiete",
+      "Dezentral / zentral / gemischt",
+      "Direkt der Abteilung zugeordnet",
+      "Erfasste VK der Abteilung"
+    ];
+    const before = stats(original), after = stats(draft);
+    const head = table.createTHead().insertRow();
+    for (const name of ["Kennzahlen", original.name, "Entwurf"]) {
+      const cell = document.createElement("th");
+      cell.textContent = name;
+      head.append(cell);
+    }
+    const body = table.createTBody();
+    for (const [i2, title] of rows.entries()) {
+      const row = body.insertRow();
+      for (const value of [title, before[i2], after[i2]]) row.insertCell().textContent = value;
+      if (before[i2] !== after[i2]) row.className = "changed";
+    }
+    return table;
+  }
+  function element2(tag, text2, className) {
+    const node = document.createElement(tag);
+    if (text2) node.textContent = text2;
+    if (className) node.className = className;
+    return node;
+  }
+  function changeList(changes, previousTasks = /* @__PURE__ */ new Map()) {
+    const list = element2("ul");
+    for (const [i2, text2] of changes.entries()) {
+      const item = element2("li", text2);
+      if (previousTasks.has(i2)) {
+        const previous = element2("details", "", "previous-tasks");
+        previous.append(element2("summary", "Bisherige Aufgaben"), element2("p", previousTasks.get(i2)));
+        item.append(previous);
+      }
+      list.append(item);
+    }
+    return list;
+  }
+  function importPreview(panel, draft, list) {
+    const { html, mainBounds: b } = layoutChart({
+      units: draft.units,
+      width: 1440,
+      height: 840,
+      autoFit: true,
+      fullRows: false
+    });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("xmlns", svg.namespaceURI);
+    svg.setAttribute("viewBox", [b.x, b.y, b.w, b.h].join(" "));
+    svg.setAttribute("font-family", "Segoe UI, sans-serif");
+    svg.innerHTML = html;
+    svg.querySelectorAll(".adder,.outline,.branch-lock").forEach((el) => el.remove());
+    const image = document.createElement("img");
+    image.alt = "Organigramm aus der Vorlage";
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = "Einheiten und Zuordnungen prüfen";
+    details.append(summary, list);
+    panel.append(image, details);
+  }
+  function proposalView(entry, turn, sources, { current: current2, variants, choose: choose2, accept }, submitted) {
+    const { result } = turn;
+    const { plan, imported } = result;
+    const slot = element2("div");
+    entry.append(slot);
+    function target() {
+      const matches = variants().filter(
+        (v) => turn.standId !== void 0 ? v.id === turn.standId : v.name === turn.stand
+      );
+      return matches.length === 1 ? matches[0] : null;
+    }
+    function prepare(stand) {
+      if (imported) return prepareImport(variants(), plan);
+      if (result.researched && plan.operations.some((op) => op.action === "person" && !op.source))
+        throw Error();
+      return prepareVariant(stand, variants(), plan, sources);
+    }
+    function preview2(container, original, prepared, revised) {
+      const { draft, changes, previousTasks } = prepared;
+      const version = JSON.stringify(original);
+      const panel = element2("section", "", "proposal");
+      container.replaceChildren(panel);
+      if (revised && !imported) {
+        panel.append(
+          element2("strong", "Neu geprüft für „" + original.name + "“"),
+          element2(
+            "span",
+            "Die Vorschau verwendet den aktuellen Stand. Prüfe vor der Übernahme, welche deiner Änderungen ersetzt würden.",
+            "review-warning"
+          )
+        );
+      } else {
+        panel.append(
+          element2(
+            "strong",
+            draft.name + (imported ? " · Importvorschau · " + draft.units.length + " Einheiten" : " · Vorschau")
+          )
+        );
+      }
+      if (!imported && (!changes.length || JSON.stringify(draft.units) === JSON.stringify(original.units))) {
+        panel.append(element2("span", "Alle vorgeschlagenen Änderungen sind bereits enthalten."));
+        return;
+      }
+      const list = changeList(changes, previousTasks);
+      if (imported) importPreview(panel, draft, list);
+      else {
+        const details = element2("details");
+        details.open = revised || changes.length <= 4;
+        details.append(
+          element2(
+            "summary",
+            changes.length === 1 ? "1 Änderung prüfen" : changes.length + " Änderungen prüfen"
+          ),
+          list
+        );
+        panel.append(impactTable(original, draft), details);
+      }
+      function apply(inPlace) {
+        if (version !== JSON.stringify(current2()) || target()?.id !== current2().id || !inPlace && variants().some((v) => v.name === draft.name)) {
+          earlier(true);
+          return;
+        }
+        const label2 = inPlace ? "Änderungen in „" + original.name + "“ übernommen" : "Variante übernommen";
+        accept(draft, imported, inPlace);
+        const status = element2("details", "", "proposal-status");
+        status.append(element2("summary", label2), changeList(changes));
+        slot.replaceChildren(status);
+      }
+      if (!imported && original.id !== "ist") {
+        const replace = element2("button", "In „" + original.name + "“ übernehmen", "btn primary");
+        replace.onclick = () => apply(true);
+        panel.append(
+          element2(
+            "span",
+            "Der Name und die Notiz der bestehenden Variante bleiben erhalten. Du kannst die Übernahme rückgängig machen.",
+            "hint"
+          ),
+          replace
+        );
+      }
+      const copy2 = element2(
+        "button",
+        "Als neue Variante übernehmen",
+        imported || original.id === "ist" ? "btn primary" : "btn"
+      );
+      copy2.onclick = () => apply(false);
+      panel.append(copy2);
+    }
+    function unavailable(container, error) {
+      if (error instanceof LockedBranchError) {
+        container.replaceChildren(
+          element2(
+            "p",
+            error.message + " Bitte lass den Vorschlag unter Beachtung der Sperre überarbeiten.",
+            "review-warning"
+          )
+        );
+        return;
+      }
+      container.replaceChildren(
+        element2(
+          "p",
+          "Dieser Entwurf passt nicht mehr zum Stand oder enthält unvollständige Angaben. Bitte lass die betroffenen Einheiten, Zuordnungen und Quellen erneut prüfen.",
+          "review-warning"
+        )
+      );
+      if (turn.changes?.length) container.append(changeList(turn.changes));
+    }
+    function earlier(open = false) {
+      const details = element2("details", "", "earlier-plan");
+      const content = element2("div");
+      const targetName = target()?.name;
+      const summary = element2("summary", "Früherer Entwurf · " + plan.name);
+      summary.append(
+        element2("span", targetName ? "Vorschlag für „" + targetName + "“ prüfen" : "Details anzeigen")
+      );
+      details.append(summary, content);
+      slot.replaceChildren(details);
+      function review() {
+        if (content.childElementCount || !details.isConnected) return;
+        const stand = target();
+        if (!stand) {
+          content.append(
+            element2(
+              "p",
+              "„" + turn.stand + "“ fehlt in diesem Projekt oder ist nicht eindeutig zugeordnet. Öffne das ursprüngliche Projekt, um den Entwurf zu prüfen."
+            )
+          );
+        } else if (stand.id !== current2().id) {
+          const switchTo = element2("button", "„" + stand.name + "“ öffnen und prüfen", "btn");
+          switchTo.onclick = () => {
+            if (target()?.id === stand.id) choose2(stand.id);
+            earlier(true);
+          };
+          content.append(
+            element2(
+              "p",
+              "Dieser Vorschlag gehört zu „" + stand.name + "“. Der geöffnete Stand bleibt unverändert."
+            ),
+            switchTo
+          );
+        } else {
+          try {
+            preview2(content, stand, prepare(stand), true);
+          } catch (error) {
+            unavailable(content, error);
+          }
+          return;
+        }
+        if (turn.changes?.length) content.append(changeList(turn.changes));
+      }
+      details.ontoggle = () => {
+        if (!details.open) return;
+        review();
+        details.scrollIntoView({
+          block: "start",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        });
+      };
+      if (open) {
+        details.open = true;
+        review();
+      }
+    }
+    function exact(prepared) {
+      if (target()?.id !== current2().id) return earlier();
+      try {
+        const data = prepared ?? prepare(current2());
+        turn.changes = data.changes;
+        preview2(slot, current2(), data, false);
+      } catch (error) {
+        unavailable(slot, error);
+      }
+    }
+    if (submitted !== void 0) {
+      try {
+        const prepared = prepare(JSON.parse(submitted));
+        turn.changes = prepared.changes;
+        if (submitted === JSON.stringify(current2())) exact(prepared);
+        else earlier();
+      } catch (error) {
+        unavailable(slot, error);
+      }
+    } else earlier();
+    return { exact, earlier };
+  }
+
   // node_modules/fflate/esm/browser.js
   var u8 = Uint8Array;
   var u16 = Uint16Array;
@@ -7817,6 +8588,7 @@ Please report this to https://github.com/markedjs/marked.`;
     ].filter(Boolean).join("\n\n");
   }
   function snapshot(stand, full, people) {
+    const { owners, fixed } = branchLocks(stand.units);
     const totals = full ? vkTotals(stand.units) : null;
     const keys = full ? [...fields, "color", "staffLayout", "vk"] : ["name", "code", "type", "scope"];
     return {
@@ -7826,6 +8598,8 @@ Please report this to https://github.com/markedjs/marked.`;
       units: stand.units.map((u) => ({
         id: u.id,
         parent: u.parent,
+        lockedBy: owners.get(u.id)?.id,
+        fixedParent: fixed.has(u.id) || void 0,
         ...Object.fromEntries(keys.map((key2) => [key2, u[key2]])),
         vkTotal: totals?.get(u.id).total,
         position: full && u.position ? { x: u.position.x, y: u.position.y } : void 0,
@@ -7833,40 +8607,9 @@ Please report this to https://github.com/markedjs/marked.`;
       }))
     };
   }
-  function impactTable(original, draft) {
-    function stats(stand) {
-      const groups = stand.units.filter((u) => u.type === "Sachgebiet");
-      const direct = stand.units.filter((u) => u.parent === rootId);
-      return [
-        groups.length,
-        ["Dezentral", "Zentral", "Gemischt"].map((s) => groups.filter((u) => u.scope === s).length).join(" / "),
-        direct.length,
-        formatVK(vkTotals(stand.units).get(rootId).total)
-      ];
-    }
-    const table = document.createElement("table");
-    const rows = [
-      "Sachgebiete",
-      "Dezentral / zentral / gemischt",
-      "Direkt der Abteilung zugeordnet",
-      "Erfasste VK der Abteilung"
-    ];
-    const before = stats(original), after = stats(draft);
-    const head = table.createTHead().insertRow();
-    for (const name of ["Kennzahlen", original.name, "Entwurf"]) {
-      const cell = document.createElement("th");
-      cell.textContent = name;
-      head.append(cell);
-    }
-    const body = table.createTBody();
-    for (const [i2, title] of rows.entries()) {
-      const row = body.insertRow();
-      for (const value of [title, before[i2], after[i2]]) row.insertCell().textContent = value;
-      if (before[i2] !== after[i2]) row.className = "changed";
-    }
-    return table;
-  }
-  function initAgent(current2, variants, createVariant) {
+  function initAgent(current2, variants, choose2, applyProposal) {
+    const proposals = [];
+    let previewVersion;
     let session = null, history = [], sources = /* @__PURE__ */ new Map(), controller = null, restoreId = 0;
     const app = location.protocol === "http:" && location.hostname === "127.0.0.1";
     const pane = $8("agent"), input = $8("agent-input"), scope = $8("agent-scope");
@@ -7892,68 +8635,18 @@ Please report this to https://github.com/markedjs/marked.`;
       const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(version));
       return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
     }
-    function previewPlan(entry, result, version, turn) {
-      if (!result.imported && result.researched && result.plan.operations.some((op) => op.action === "person" && !op.source))
-        throw Error();
-      const { draft, changes } = result.imported ? prepareImport(variants(), result.plan) : prepareVariant(current2(), variants(), result.plan, [...sources.keys()]);
-      const panel = document.createElement("section"), title = document.createElement("strong"), list = document.createElement("ul"), apply = document.createElement("button");
-      panel.className = "proposal";
-      title.textContent = draft.name + (result.imported ? " · Importvorschau · " + draft.units.length + " Einheiten" : " · Vorschau");
-      for (const text2 of changes) {
-        const item = document.createElement("li");
-        item.textContent = text2;
-        list.append(item);
-      }
-      apply.className = "btn primary";
-      apply.textContent = "Als neue Variante übernehmen";
-      apply.onclick = () => {
-        if (version !== JSON.stringify(current2()) || variants().some((v) => v.name === draft.name)) {
-          apply.disabled = true;
-          apply.textContent = "Stand geändert. Bitte neu erstellen.";
-          return;
-        }
-        apply.disabled = true;
-        apply.textContent = "Variante übernommen";
-        attachments.clear();
-        if (pane.matches(":modal")) toggle(false);
-        createVariant(draft, result.imported);
-      };
-      panel.append(title);
-      if (result.imported) {
-        const { html, mainBounds: b } = layoutChart({
-          units: draft.units,
-          width: 1440,
-          height: 840,
-          autoFit: true,
-          fullRows: false
-        });
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("xmlns", svg.namespaceURI);
-        svg.setAttribute("viewBox", [b.x, b.y, b.w, b.h].join(" "));
-        svg.setAttribute("font-family", "Segoe UI, sans-serif");
-        svg.innerHTML = html;
-        svg.querySelectorAll(".adder,.outline").forEach((el) => el.remove());
-        const image = document.createElement("img");
-        image.alt = "Organigramm aus der Vorlage";
-        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-        const details = document.createElement("details"), summary = document.createElement("summary");
-        summary.textContent = "Einheiten und Zuordnungen prüfen";
-        details.append(summary, list);
-        panel.append(image, details);
-      } else {
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.textContent = changes.length === 1 ? "1 Änderung prüfen" : changes.length + " Änderungen prüfen";
-        details.open = changes.length <= 4;
-        details.append(summary, list);
-        panel.append(impactTable(current2(), draft), details);
-      }
-      const note = document.createElement("span");
-      note.className = "hint";
-      note.textContent = "Die Variante enthält eine Kurznotiz. Die vollständige Antwort bleibt im Chatverlauf.";
-      turn.changes = changes;
-      panel.append(note, apply);
-      entry.append(panel);
+    function accept(draft, imported, inPlace) {
+      attachments.clear();
+      if (pane.matches(":modal")) toggle(false);
+      applyProposal(draft, imported, inPlace);
+    }
+    function refresh() {
+      update();
+      if (!proposals.length) return;
+      const version = JSON.stringify(current2());
+      if (previewVersion === version) return;
+      previewVersion = version;
+      for (const proposal of proposals) proposal.earlier();
     }
     function settings(open) {
       config.hidden = !open;
@@ -8045,6 +8738,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     function clear(keepAttachments = false, reset = true) {
       restoreId++;
+      proposals.length = 0;
       replies.reset();
       if (reset) archive.reset();
       stop();
@@ -8063,12 +8757,12 @@ Please report this to https://github.com/markedjs/marked.`;
       let content = result.text;
       if (result.citations.length)
         content += "\nBelegte Quellen: " + JSON.stringify(result.citations.map((c) => c.url));
-      if (turn.changes)
+      if (result.plan)
         content += "\nFrüherer Vorschlag für " + turn.stand + " (aktueller Stand laut Projektdaten): " + JSON.stringify(result.plan.operations ?? result.plan.units);
       history.push({ role: "user", content: turn.prompt }, { role: "assistant", content });
       history = history.slice(-14);
     }
-    function answer(turn, version, allowPlan) {
+    function answer(turn, submitted, digest) {
       const { result } = turn;
       const entry = message(
         (result.researched ? "OrgadO · Webrecherche" : "OrgadO · KI") + " · " + turn.stand,
@@ -8087,27 +8781,22 @@ Please report this to https://github.com/markedjs/marked.`;
       }
       replies.bind(renderReport(entry, result, turn.attachment), turn);
       if (result.plan) {
-        if (allowPlan) {
-          try {
-            previewPlan(entry, result, version, turn);
-          } catch {
-            message(
-              "Entwurf nicht anwendbar",
-              "Zuordnungen oder Quellen sind unvollständig. Bitte den Entwurf präzisieren.",
-              "error"
-            );
-          }
-        } else {
-          const details = document.createElement("details"), summary = document.createElement("summary");
-          summary.textContent = "Früherer Entwurf · " + result.plan.name;
-          details.append(summary);
-          for (const text2 of turn.changes || []) {
-            const item = document.createElement("p");
-            item.textContent = text2;
-            details.append(item);
-          }
-          entry.append(details);
-        }
+        const version = JSON.stringify(current2());
+        previewVersion = version;
+        const proposal = proposalView(
+          entry,
+          turn,
+          [...sources.keys()],
+          { current: current2, variants, choose: choose2, accept },
+          submitted
+        );
+        proposals.push(proposal);
+        const token = restoreId;
+        if (turn.stamp && digest)
+          digest.then((stamp) => {
+            if (token === restoreId && turn.stamp === stamp && version === JSON.stringify(current2()))
+              proposal.exact();
+          });
       }
       remember(turn);
       return entry;
@@ -8117,7 +8806,7 @@ Please report this to https://github.com/markedjs/marked.`;
       if (!thread) return;
       applyPreferences(thread.settings);
       $8("agent-welcome").hidden = true;
-      const version = JSON.stringify(current2()), token = restoreId;
+      const version = JSON.stringify(current2());
       let digest;
       for (const turn of thread.turns) {
         if (turn.local) {
@@ -8125,16 +8814,8 @@ Please report this to https://github.com/markedjs/marked.`;
           continue;
         }
         message(userLabel(turn.attachment), turn.prompt, "user");
-        const entry = answer(turn, version, false);
-        if (turn.stamp && turn.changes)
-          (digest ??= fingerprint(version)).then((stamp) => {
-            if (token !== restoreId || turn.stamp !== stamp || version !== JSON.stringify(current2())) return;
-            try {
-              previewPlan(entry, turn.result, version, turn);
-              entry.querySelector(":scope > details")?.remove();
-            } catch {
-            }
-          });
+        if (turn.result.plan && turn.stamp) digest ??= fingerprint(version);
+        answer(turn, void 0, digest);
       }
       update();
       bottom();
@@ -8299,7 +8980,7 @@ Please report this to https://github.com/markedjs/marked.`;
       $8("agent-welcome").hidden = true;
       $8("agent-wait").hidden = false;
       const live = liveAnswer(log, active.signal);
-      const stand = current2().name;
+      const { name: stand, id: standId } = current2();
       input.value = "";
       const names = attachments.names();
       let attachment;
@@ -8325,11 +9006,12 @@ Please report this to https://github.com/markedjs/marked.`;
         const turn = { prompt: content, stand, result, attachment };
         if (result.plan) {
           live.progress("preview");
+          turn.standId = standId;
           turn.stamp = await fingerprint(version);
         }
         if (active.signal.aborted) return;
         progress = live.finish();
-        answerEntry = answer(turn, version, version === JSON.stringify(current2()));
+        answerEntry = answer(turn, version);
         archive.add(turn, chatSettings());
         replies.sent();
       } catch (error) {
@@ -8367,7 +9049,7 @@ Please report this to https://github.com/markedjs/marked.`;
       });
     }
     return {
-      refresh: update,
+      refresh,
       hasPendingInput: () => !!(controller || composedText() || attachments.busy || attachments.names().length),
       archive,
       openProject: (history2) => archive.openProject(history2, chatSettings())
@@ -8391,6 +9073,7 @@ Please report this to https://github.com/markedjs/marked.`;
     $9("io-warning").hidden = false;
     $9("io-warning").textContent = "Lokaler Speicher nicht verfügbar oder ungültig. Bitte speichere Änderungen über Projekt als Datei.";
   }
+  var locks;
   var mode = "chart";
   var baseId = null;
   var editId = null;
@@ -8404,7 +9087,18 @@ Please report this to https://github.com/markedjs/marked.`;
   var agent = initAgent(
     current,
     () => db.variants,
-    (draft, imported) => {
+    choose,
+    (draft, imported, inPlace) => {
+      if (inPlace) {
+        if (imported || db.current === "ist") return;
+        change(
+          () => {
+            current().units = draft.units;
+          },
+          "Änderungen in „" + current().name + "“ übernommen"
+        );
+        return;
+      }
       baseId = db.current;
       mode = "chart";
       autoFit = true;
@@ -8440,8 +9134,17 @@ Please report this to https://github.com/markedjs/marked.`;
     action();
     try {
       validate(db);
-    } catch {
+      if (!projectChange) {
+        for (const stand of old.variants) {
+          if (!stand.units.some((u) => u.locked)) continue;
+          const next = db.variants.find((v) => v.id === stand.id);
+          if (next) verifyBranchLocks(stand.units, next.units, true);
+        }
+      }
+    } catch (error) {
       db = old;
+      locks = branchLocks(units());
+      if (error instanceof LockedBranchError) return notify(error.message);
       notify("Diese Änderung ist nicht möglich. Prüfe die Hierarchie und die Eingaben.");
       return;
     }
@@ -8457,7 +9160,10 @@ Please report this to https://github.com/markedjs/marked.`;
     const { project, projectChange } = from.pop();
     to.push({ project: db, projectChange: projectChange && agent.archive.bookmark() });
     db = project;
-    if (projectChange) agent.archive.resume(projectChange);
+    if (projectChange) {
+      tasks.clear();
+      agent.archive.resume(projectChange);
+    }
     persist();
     render();
     notify(from === undoStack ? "Änderung rückgängig gemacht" : "Änderung wiederholt");
@@ -8470,6 +9176,7 @@ Please report this to https://github.com/markedjs/marked.`;
     render();
   }
   function render(focus) {
+    locks = branchLocks(units());
     agent.refresh();
     const v = current(), sg = units().filter((u) => u.type === "Sachgebiet"), title = get(rootId).name;
     document.title = "OrgadO · " + title;
@@ -8541,6 +9248,21 @@ Please report this to https://github.com/markedjs/marked.`;
   var chart = $9("chart");
   var canvas = $9("canvas");
   var stage = $9("stage");
+  var tasks = taskCards({
+    chart,
+    canvas,
+    current,
+    get,
+    protectedBy: (id) => locks.owners.get(id),
+    exists: (stand, id) => db.variants.find((v) => v.id === stand)?.units.some((u) => u.id === id),
+    save(id, value) {
+      if (get(id).tasks === value) return;
+      change(() => {
+        get(id).tasks = value;
+      }, "Aufgaben gespeichert");
+    },
+    notify
+  });
   var reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var overlays = [...document.querySelectorAll(".head .intro > *, .head .segments")];
   function coversCard(box, card) {
@@ -8600,7 +9322,16 @@ Please report this to https://github.com/markedjs/marked.`;
     drawnHeight = height;
     $9("toggle-vk").setAttribute("aria-pressed", !db.hideVK);
     $9("toggle-vk").title = db.hideVK ? "Stellenanteile anzeigen" : "Stellenanteile ausblenden";
-    const result = layoutChart({ units: units(), width, height, fullRows, autoFit, zoom, showVK: !db.hideVK });
+    const result = layoutChart({
+      units: units(),
+      width,
+      height,
+      fullRows,
+      autoFit,
+      zoom,
+      locks,
+      showVK: !db.hideVK
+    });
     const { left, top, right, bottom, viewTop, html } = result;
     mainBounds = result.mainBounds;
     zoom = result.zoom;
@@ -8619,6 +9350,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     if (focus) reveal(focus);
     animateLayout(before);
+    tasks.refresh();
   }
   function positionChart(viewOffset = null) {
     const bounds = canvas.getBoundingClientRect();
@@ -8643,6 +9375,8 @@ Please report this to https://github.com/markedjs/marked.`;
     }
   }
   function sizeChart() {
+    tasks.schedule();
+    chart.style.setProperty("--corner-scale", clamp(1 / zoom, 0.7, 1.3));
     chart.setAttribute("width", layout.w * zoom);
     chart.setAttribute("height", layout.h * zoom);
     $9("scale").textContent = Math.round(zoom * 100) + " %";
@@ -8763,6 +9497,14 @@ Please report this to https://github.com/markedjs/marked.`;
     const all = available === selected.length;
     $9("stand-all").hidden = available < 2;
     $9("stand-all").textContent = all ? "Nur aktueller Stand" : "Alle verfügbaren";
+    const owner = locks.owners.get(editId);
+    if (owner) {
+      $9("stand-info").hidden = true;
+      $9("apply").disabled = owner.id !== editId || $9("locked").checked;
+      $9("apply").textContent = "Zweig entsperren";
+      return;
+    }
+    $9("stand-info").hidden = false;
     $9("apply").disabled = !!editId && !selected.length;
     $9("apply").textContent = !editId ? "Hinzufügen" : selected.length > 1 ? "Speichern (" + selected.length + ")" : "Speichern";
     $9("stand-error").hidden = true;
@@ -8781,7 +9523,8 @@ Please report this to https://github.com/markedjs/marked.`;
         check2.type = "checkbox";
         check2.value = stand.id;
         check2.checked = stand.id === db.current;
-        check2.disabled = !match;
+        const protectedUnit = match && branchLocks(stand.units).owners.has(unit.id);
+        check2.disabled = !match || protectedUnit;
         check2.setAttribute("aria-label", stand.name);
         const name = document.createElement("span");
         name.textContent = stand.name;
@@ -8791,9 +9534,9 @@ Please report this to https://github.com/markedjs/marked.`;
           name.append(alias);
         }
         row.append(check2, name);
-        if (!match || check2.checked) {
+        if (!match || check2.checked || protectedUnit) {
           const status = document.createElement("small");
-          status.textContent = match ? "Aktuell" : "Fehlt";
+          status.textContent = !match ? "Fehlt" : protectedUnit ? "Gesperrt" : "Aktuell";
           if (!match) row.title = "Diese Einheit ist in diesem Stand nicht vorhanden.";
           row.append(status);
         }
@@ -8801,6 +9544,7 @@ Please report this to https://github.com/markedjs/marked.`;
       }
     updateStands();
   }
+  $9("locked").onchange = updateStands;
   $9("stand-list").onchange = updateStands;
   $9("stand-all").onclick = () => {
     const selectAll = !!$9("stand-list").querySelector("input:enabled:not(:checked)");
@@ -8824,7 +9568,18 @@ Please report this to https://github.com/markedjs/marked.`;
     newPosition = position;
     const unit = id ? get(id) : null, isRoot = id === rootId;
     if (id && !unit) return;
+    if (locks.owners.has(parentId)) return notify("Dieser Zweig ist gesperrt.");
     editId = id;
+    const owner = locks.owners.get(id);
+    const fixed = locks.fixed.has(id);
+    $9("lock-option").hidden = !unit;
+    $9("locked").checked = !!owner;
+    $9("locked").disabled = !!owner && owner.id !== id;
+    $9("unit-data").disabled = !!owner;
+    $9("lock-label").textContent = owner ? "Zweig gesperrt" : "Zweig sperren";
+    $9("lock-hint").textContent = !owner ? "Schützt diese Einheit und alle Untereinheiten vor Änderungen durch dich und die KI." : owner.id === id ? "Entferne das Häkchen und bestätige unten, um den Zweig zu entsperren." : "Zum Entsperren das Schloss bei „" + label(owner) + "“ öffnen.";
+    $9("parent").disabled = fixed;
+    $9("staff-layout").disabled = fixed;
     const p = get(parentId);
     const data = unit || make(
       "",
@@ -8833,7 +9588,7 @@ Please report this to https://github.com/markedjs/marked.`;
       !parentId || parentId === rootId ? "Sachgebiet" : p?.type === "Sachgebiet" ? "Jugendhaus" : "Angebot",
       { scope: parentId === rootId ? "Dezentral" : p?.scope || "Dezentral" }
     );
-    $9("editor-heading").textContent = unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
+    $9("editor-heading").textContent = owner ? "Einheit ansehen" : unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
     $9("type").replaceChildren(
       ...Object.keys(types).filter((t) => isRoot ? t === "Abteilung" : t !== "Abteilung").map((t) => new Option(t, t))
     );
@@ -8849,13 +9604,16 @@ Please report this to https://github.com/markedjs/marked.`;
     $9("name").setCustomValidity("");
     $9("name").placeholder = data.type === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
     $9("scope-label").hidden = $9("parent-label").hidden = isRoot;
-    $9("delete").hidden = !unit || isRoot;
+    $9("delete").hidden = !unit || isRoot || fixed;
     $9("details").open = false;
     if (!isRoot) {
       let append = function(u, depth = 0) {
         if (excluded.has(u.id)) return;
         const title = (depth ? "  ".repeat(depth) + "↳ " : "") + label(u);
-        options.push(new Option(title, u.id));
+        const blocked = locks.owners.has(u.id);
+        const option = new Option(title + (blocked ? " · Gesperrt" : ""), u.id);
+        option.disabled = blocked;
+        options.push(option);
         for (const c of units()) if (c.parent === u.id) append(c, depth + 1);
       };
       const excluded = unit ? descendants(unit.id, units()) : /* @__PURE__ */ new Set();
@@ -8872,8 +9630,13 @@ Please report this to https://github.com/markedjs/marked.`;
     initialFields = unit ? readUnitForm(id, data.vk) : null;
     $9("editor").showModal();
     $9("editor").querySelector(".fields").scrollTop = 0;
-    $9("name").focus();
-    $9("name").select();
+    if (owner) {
+      if (owner.id === id) $9("locked").focus();
+      else $9("editor").querySelector("[data-close]").focus();
+    } else {
+      $9("name").focus();
+      $9("name").select();
+    }
   }
   function updateStaffChoice() {
     $9("staff-label").hidden = $9("type").value !== "Stabsstelle" || !["", rootId].includes($9("parent").value);
@@ -8898,6 +9661,7 @@ Please report this to https://github.com/markedjs/marked.`;
   $9("name").oninput = () => $9("name").setCustomValidity("");
   function readUnitForm(id, vk2) {
     const u = { id, parent: id === rootId ? null : $9("parent").value || null };
+    if (editId && $9("locked").checked) u.locked = true;
     if (vk2 !== void 0) u.vk = vk2;
     if (!editId && !u.parent && newPosition) u.position = newPosition;
     for (const f of fields) u[f] = $9(f).value.trim();
@@ -8919,6 +9683,14 @@ Please report this to https://github.com/markedjs/marked.`;
   }
   $9("unit-form").onsubmit = (e) => {
     e.preventDefault();
+    const owner = locks.owners.get(editId);
+    if (owner) {
+      if (owner.id === editId && !$9("locked").checked) {
+        $9("editor").close();
+        toggleLock(editId);
+      }
+      return;
+    }
     if (!$9("name").value.trim()) {
       $9("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
       $9("name").reportValidity();
@@ -8936,6 +9708,11 @@ Please report this to https://github.com/markedjs/marked.`;
     if (editId && !changed.length) {
       $9("editor").close();
       return;
+    }
+    for (const stand of targets) {
+      const guard = branchLocks(stand.units);
+      if (guard.owners.has(id) || changed.includes("parent") && guard.fixed.has(id) || (!editId || changed.includes("parent")) && guard.owners.has(u.parent))
+        return standError("Eine Zweigsperre in „" + stand.name + "“ verhindert diese Zuordnung.");
     }
     if (changed.includes("parent") && u.parent) {
       for (const stand of targets) {
@@ -9044,7 +9821,35 @@ Please report this to https://github.com/markedjs/marked.`;
     pressedBackdrop = false;
   });
   $9("add").onclick = () => edit();
+  function toggleLock(id) {
+    const unit = get(id), owner = locks.owners.get(id);
+    if (!unit || owner && owner.id !== id) return;
+    change(
+      () => {
+        if (owner) delete unit.locked;
+        else unit.locked = true;
+      },
+      "Zweig „" + label(unit) + (owner ? "“ entsperrt" : "“ gesperrt")
+    );
+    if (!reducedMotion.matches)
+      chart.querySelector('[data-lock="' + id + '"] .corner-face')?.animate([{ scale: "0.8" }, { scale: "1.12" }, { scale: "1" }], { duration: 200, easing: "ease-out" });
+  }
   function activate(target) {
+    const doc = target.closest("[data-tasks]");
+    if (doc) {
+      const card = tasks.toggle(doc.dataset.tasks);
+      if (card.open && doc.matches(":focus-visible"))
+        card.panel.querySelector("textarea").focus({ preventScroll: true });
+      return;
+    }
+    const lock = target.closest("[data-lock]");
+    if (lock) {
+      const id = lock.dataset.lock;
+      const focused = document.activeElement === lock && lock.matches(":focus-visible");
+      toggleLock(id);
+      if (focused) chart.querySelector('[data-lock="' + id + '"]')?.focus({ preventScroll: true });
+      return;
+    }
     const item = target.closest("[data-node],[data-add]");
     if (!item) return;
     if (item.dataset.add) edit(null, item.dataset.add);
@@ -9117,16 +9922,27 @@ Please report this to https://github.com/markedjs/marked.`;
     if (mode !== "chart" || ring.open) return;
     closeMenus();
     const u = get(id), position = boardPoint(x2, y);
-    const add = ["plus", u ? "Darunter" : "Neue Einheit", () => edit(null, id || null, position)];
-    const paste = ["paste", "Einfügen", clipboard && (() => pasteBranch(clipboard, id || null, position))];
+    const owner = locks.owners.get(id);
+    const movable = id !== rootId && !locks.fixed.has(id);
+    const add = ["plus", u ? "Darunter" : "Neue Einheit", !owner && (() => edit(null, id || null, position))];
+    const paste = [
+      "paste",
+      "Einfügen",
+      !owner && clipboard && (() => pasteBranch(clipboard, id || null, position))
+    ];
     const actions = u ? [
-      ["edit", "Bearbeiten", () => edit(id)],
-      ["palette", "Kartenfarbe", () => chooseCardColor(u, x2, y)],
+      ["edit", owner ? "Ansehen" : "Bearbeiten", () => edit(id)],
+      [
+        owner ? "unlock" : "lock",
+        owner ? "Entsperren" : "Sperren",
+        (!owner || owner.id === id) && (() => toggleLock(id))
+      ],
+      ["palette", "Kartenfarbe", !owner && (() => chooseCardColor(u, x2, y))],
       add,
       ["copy", "Kopieren", id !== rootId && (() => chooseCopy(id, x2, y))],
       paste,
-      ["bin", "Löschen", id !== rootId && (() => removeUnit(id))],
-      ["unlink", "Lösen", u.parent && (() => moveBranch(id, null))]
+      ["bin", "Löschen", movable && (() => removeUnit(id))],
+      ["unlink", "Lösen", movable && u.parent && (() => moveBranch(id, null))]
     ] : [
       add,
       paste,
@@ -9172,7 +9988,7 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     blockClick = false;
     const middle = e.button === 1 && e.pointerType === "mouse";
-    if (!middle && (e.button !== 0 || e.target.closest("[data-add]"))) return;
+    if (!middle && (e.button !== 0 || e.target.closest("[data-add],[data-lock],[data-tasks]"))) return;
     if (middle) e.preventDefault();
     const node = middle ? null : e.target.closest("[data-node]"), id = node?.dataset.node;
     const p = pointer = {
@@ -9204,6 +10020,7 @@ Please report this to https://github.com/markedjs/marked.`;
     return units().filter((n) => n.parent === u.parent && side(n) === side(u)).map((n) => n.id);
   }
   function reorder(id, anchor, after) {
+    if (locks.fixed.has(id)) return notify("Der Zweig ist durch eine Sperre fixiert.");
     const peers = siblingIds(id);
     const old = peers.indexOf(id);
     let into = peers.indexOf(anchor);
@@ -9283,6 +10100,13 @@ Please report this to https://github.com/markedjs/marked.`;
       stage.classList.add("pan");
       return;
     }
+    if (locks.fixed.has(p.id)) {
+      p.blocked = true;
+      notify(
+        locks.owners.has(p.id) ? "Dieser Zweig ist gesperrt." : "Eine Untereinheit ist gesperrt. Der Zweig bleibt an seiner Position."
+      );
+      return;
+    }
     p.reject = descendants(p.id, units());
     p.slots = siblingSlots(p);
     const rect = p.node.querySelector(".card").getBoundingClientRect();
@@ -9313,7 +10137,7 @@ Please report this to https://github.com/markedjs/marked.`;
     const id = node?.dataset.node;
     p.stand = tab?.dataset.stand;
     p.dest = id || null;
-    p.valid = !!tab || canvas.contains(under) && (!id || !p.reject.has(id));
+    p.valid = !!tab || canvas.contains(under) && (!id || !p.reject.has(id) && !locks.owners.has(id));
     p.slot = !tab && !p.copy && canvas.contains(under) ? findSlot(p, x2, y) : null;
     insertion.hidden = !p.slot;
     if (p.slot) p.valid = true;
@@ -9326,7 +10150,7 @@ Please report this to https://github.com/markedjs/marked.`;
     preview.style.transform = "translate3d(" + (x2 - p.offsetX) + "px," + (y - p.offsetY) + "px,0)";
     preview.classList.toggle("above", y > innerHeight - 115);
     preview.classList.toggle("valid", p.valid && !!(highlight || p.slot));
-    const hint = p.slot ? (p.slot.after ? "Nach " : "Vor ") + label(get(p.slot.anchor)) + " einfügen" : !p.valid ? "Abbrechen" : tab ? "Kopie in „" + tab.textContent + "“" : id ? (p.copy ? "Kopie unter " : "Andocken an ") + get(id).name : p.copy ? "Frei kopieren" : get(p.id).parent ? "Verbindung lösen" : "Frei platzieren";
+    const hint = p.slot ? (p.slot.after ? "Nach " : "Vor ") + label(get(p.slot.anchor)) + " einfügen" : !p.valid ? locks.owners.has(id) ? "Zweig gesperrt" : "Abbrechen" : tab ? "Kopie in „" + tab.textContent + "“" : id ? (p.copy ? "Kopie unter " : "Andocken an ") + get(id).name : p.copy ? "Frei kopieren" : get(p.id).parent ? "Verbindung lösen" : "Frei platzieren";
     const caption = preview.querySelector("span");
     const message = p.valid && p.reject.size > 1 ? hint + " · " + p.reject.size + " Einheiten" : hint;
     if (caption.textContent !== message) caption.textContent = message;
@@ -9361,6 +10185,7 @@ Please report this to https://github.com/markedjs/marked.`;
     if (!p.started && Math.hypot(dx, dy) < 7) return;
     clearTimeout(p.hold);
     if (!p.started) startDrag(p);
+    if (p.blocked) return;
     if (!p.reject) {
       if (p.middle && !(e.buttons & 4)) return cancelDrag();
       if (!stage.classList.contains("pannable")) {
@@ -9651,7 +10476,7 @@ Please report this to https://github.com/markedjs/marked.`;
       closeMenus();
       cancelDrag();
     }
-    if (e.target.closest?.("#agent") || document.querySelector("dialog:modal") || !(e.ctrlKey || e.metaKey))
+    if (e.target.closest?.("#agent,#task-layer") || document.querySelector("dialog:modal") || !(e.ctrlKey || e.metaKey))
       return;
     if (pointer) return;
     const k = e.key.toLowerCase();
@@ -9754,7 +10579,7 @@ Please report this to https://github.com/markedjs/marked.`;
   };
   $9("export").onclick = () => {
     const svg = chart.cloneNode(true);
-    svg.querySelectorAll(".adder,.outline,.free").forEach((el) => el.remove());
+    svg.querySelectorAll(".adder,.outline,.branch-lock,.task-toggle,.free").forEach((el) => el.remove());
     svg.querySelectorAll("g").forEach((el) => {
       for (const a3 of Array.from(el.attributes))
         if (["tabindex", "class", "data-node", "role", "aria-label"].includes(a3.name))
@@ -9762,6 +10587,7 @@ Please report this to https://github.com/markedjs/marked.`;
     });
     const { x: x2, y, w, h } = mainBounds;
     svg.removeAttribute("id");
+    svg.removeAttribute("style");
     svg.setAttribute("width", w);
     svg.setAttribute("height", h + 35);
     svg.setAttribute("viewBox", [x2, y - 35, w, h + 35].join(" "));
@@ -9786,6 +10612,7 @@ Please report this to https://github.com/markedjs/marked.`;
     window.print();
   };
   function replaceProject(project, history = null) {
+    tasks.clear();
     clipboard = null;
     const previous = agent.archive.bookmark();
     $9("popup").close();
@@ -9804,19 +10631,19 @@ Please report this to https://github.com/markedjs/marked.`;
     );
     agent.openProject(history);
   }
-  var replaceInfo = "Das aktuelle Projekt wird ersetzt. Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
+  var replaceInfo = () => "Das aktuelle Projekt wird ersetzt. " + (tasks.pending() ? "Ungespeicherte Aufgabenentwürfe gehen dabei verloren. " : "") + "Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
   $9("new").onclick = () => popup(
     {
       title: "Leeres Projekt",
       caption: "Name der Abteilung",
       name: "Jugendförderung",
-      text: replaceInfo,
+      text: replaceInfo(),
       ok: "Projekt anlegen"
     },
     (name) => replaceProject(start(name))
   );
   $9("demo").onclick = () => popup(
-    { title: "Beispiel laden?", text: replaceInfo, ok: "Beispiel laden" },
+    { title: "Beispiel laden?", text: replaceInfo(), ok: "Beispiel laden" },
     () => replaceProject(example())
   );
   $9("load").onclick = () => {
@@ -9841,7 +10668,7 @@ Please report this to https://github.com/markedjs/marked.`;
       popup(
         {
           title: "Projekt öffnen?",
-          text: "„" + file.name + "“ mit " + project.variants.length + (project.variants.length === 1 ? " Stand" : " Ständen") + " öffnen? " + warning2 + replaceInfo,
+          text: "„" + file.name + "“ mit " + project.variants.length + (project.variants.length === 1 ? " Stand" : " Ständen") + " öffnen? " + warning2 + replaceInfo(),
           ok: "Öffnen"
         },
         () => replaceProject(project, history && $9("open-with-chats").checked ? history : null)
@@ -9859,7 +10686,7 @@ Please report this to https://github.com/markedjs/marked.`;
   if (desktop2) $9("save-state").textContent = "Automatische Sicherung auf diesem PC";
   if (!restored) $9("save-state").textContent = "Als Datei speichern";
   render();
-  if (desktop2?.update) enableUpdates(desktop2, agent, notify);
+  if (desktop2?.update) enableUpdates(desktop2, agent, notify, tasks);
   if (!desktop2 && location.protocol !== "file:") enableInstallation();
 })();
 

@@ -1,4 +1,8 @@
 const paths = {
+  document: "M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6",
+  disk: "M3 3h15l3 3v15H3zM7 3v6h9V3M7 21v-8h10v8",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+  unlock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3",
   dock: "M3 4h18v16H3zM15 4v16M6 12h6m-3-3 3 3-3 3",
   undock: "M3 4h18v16H3zM15 4v16M12 12H6m3-3-3 3 3 3",
   refresh: "M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6",

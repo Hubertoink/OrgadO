@@ -268,6 +268,7 @@ function validate(p) {
           (!Array.isArray(u.people) || u.people.length > 100 || !u.people.every(validPerson))) ||
         (u.staffLayout !== undefined && !["side", "line"].includes(u.staffLayout)) ||
         (u.color !== undefined && (typeof u.color !== "string" || !Object.hasOwn(colors, u.color))) ||
+        (u.locked !== undefined && typeof u.locked !== "boolean") ||
         !scopes.includes(u.scope)
       )
         invalid();
@@ -293,6 +294,64 @@ function validate(p) {
   if (!all.has(p.current)) invalid();
   return p;
 }
+// Only the unit that starts a lock stores it. A nested lock survives unlocking its parent.
+export function branchLocks(units) {
+  const owners = new Map(),
+    fixed = new Set();
+  if (!units.some((u) => u.locked)) return { owners, fixed };
+  const parents = new Map(units.map((u) => [u.id, u]));
+  for (const unit of units) {
+    let owner;
+    for (let u = unit; u; u = parents.get(u.parent)) {
+      if (u.locked) owner = u;
+      if (unit.locked) fixed.add(u.id);
+    }
+    if (owner) {
+      owners.set(unit.id, owner);
+      fixed.add(unit.id);
+    }
+  }
+  return { owners, fixed };
+}
+
+export class LockedBranchError extends Error {}
+
+// Check the final tree, including indirect moves through an ancestor or a new child.
+export function verifyBranchLocks(before, after, allowUnlock = false) {
+  const { owners, fixed } = branchLocks(before);
+  if (!owners.size) return;
+  const next = new Map(after.map((u) => [u.id, u]));
+  function reject(unit) {
+    throw new LockedBranchError(
+      "„" +
+        unit.name +
+        "“ ist durch eine Zweigsperre geschützt. Der Zweig und seine Zuordnung müssen unverändert bleiben.",
+    );
+  }
+  for (const unit of before) {
+    if (!fixed.has(unit.id)) continue;
+    const updated = next.get(unit.id);
+    const owner = owners.get(unit.id);
+    if (!updated) reject(owner ?? unit);
+    if (owner) {
+      const unlocked = allowUnlock && owner === unit && !updated.locked;
+      const expected = unlocked ? { ...unit } : unit;
+      if (unlocked) delete expected.locked;
+      if (JSON.stringify(expected) !== JSON.stringify(updated)) reject(owner);
+    } else if (
+      unit.parent !== updated.parent ||
+      JSON.stringify(unit.position) !== JSON.stringify(updated.position) ||
+      (unit.parent === rootId &&
+        (unit.type === "Stabsstelle" && unit.staffLayout !== "line") !==
+          (updated.type === "Stabsstelle" && updated.staffLayout !== "line"))
+    )
+      reject(unit);
+  }
+  for (const unit of after) {
+    if (owners.has(unit.parent) && !owners.has(unit.id)) reject(owners.get(unit.parent));
+  }
+}
+
 function descendants(id, units) {
   const found = new Set([id]),
     queue = [id];

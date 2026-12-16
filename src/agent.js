@@ -1,13 +1,12 @@
-import { fields, rootId, vkTotals, formatVK } from "./model.js";
+import { fields, rootId, vkTotals, formatVK, branchLocks } from "./model.js";
 import { connectionSettings } from "./connection.js";
 import { chatArchive } from "./chat-history.js";
 import { chatView } from "./chat-view.js";
 import { liveAnswer, receive } from "./chat-stream.js";
 import { renderReport } from "./report.js";
 import { questionReplies } from "./question-replies.js";
-import { layoutChart } from "./layout.js";
+import { proposalView } from "./proposal-view.js";
 import { attachFiles } from "./attachments.js";
-import { prepareVariant, prepareImport } from "./proposal.js";
 import { mimes } from "./media.js";
 const $ = (id) => document.getElementById(id);
 function userLabel(attachment) {
@@ -48,6 +47,7 @@ function localCheck(stand) {
 
 // Only include known project fields, even after importing a file with extra metadata.
 function snapshot(stand, full, people) {
+  const { owners, fixed } = branchLocks(stand.units);
   const totals = full ? vkTotals(stand.units) : null;
   const keys = full ? [...fields, "color", "staffLayout", "vk"] : ["name", "code", "type", "scope"];
   return {
@@ -57,6 +57,8 @@ function snapshot(stand, full, people) {
     units: stand.units.map((u) => ({
       id: u.id,
       parent: u.parent,
+      lockedBy: owners.get(u.id)?.id,
+      fixedParent: fixed.has(u.id) || undefined,
       ...Object.fromEntries(keys.map((key) => [key, u[key]])),
       vkTotal: totals?.get(u.id).total,
       position: full && u.position ? { x: u.position.x, y: u.position.y } : undefined,
@@ -64,41 +66,9 @@ function snapshot(stand, full, people) {
     })),
   };
 }
-function impactTable(original, draft) {
-  function stats(stand) {
-    const groups = stand.units.filter((u) => u.type === "Sachgebiet");
-    const direct = stand.units.filter((u) => u.parent === rootId);
-    return [
-      groups.length,
-      ["Dezentral", "Zentral", "Gemischt"].map((s) => groups.filter((u) => u.scope === s).length).join(" / "),
-      direct.length,
-      formatVK(vkTotals(stand.units).get(rootId).total),
-    ];
-  }
-  const table = document.createElement("table");
-  const rows = [
-    "Sachgebiete",
-    "Dezentral / zentral / gemischt",
-    "Direkt der Abteilung zugeordnet",
-    "Erfasste VK der Abteilung",
-  ];
-  const before = stats(original),
-    after = stats(draft);
-  const head = table.createTHead().insertRow();
-  for (const name of ["Kennzahlen", original.name, "Entwurf"]) {
-    const cell = document.createElement("th");
-    cell.textContent = name;
-    head.append(cell);
-  }
-  const body = table.createTBody();
-  for (const [i, title] of rows.entries()) {
-    const row = body.insertRow();
-    for (const value of [title, before[i], after[i]]) row.insertCell().textContent = value;
-    if (before[i] !== after[i]) row.className = "changed";
-  }
-  return table;
-}
-export function initAgent(current, variants, createVariant) {
+export function initAgent(current, variants, choose, applyProposal) {
+  const proposals = [];
+  let previewVersion;
   let session = null,
     history = [],
     sources = new Map(),
@@ -133,82 +103,18 @@ export function initAgent(current, variants, createVariant) {
     const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(version));
     return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
   }
-  function previewPlan(entry, result, version, turn) {
-    if (
-      !result.imported &&
-      result.researched &&
-      result.plan.operations.some((op) => op.action === "person" && !op.source)
-    )
-      throw Error();
-    const { draft, changes } = result.imported
-      ? prepareImport(variants(), result.plan)
-      : prepareVariant(current(), variants(), result.plan, [...sources.keys()]);
-    const panel = document.createElement("section"),
-      title = document.createElement("strong"),
-      list = document.createElement("ul"),
-      apply = document.createElement("button");
-    panel.className = "proposal";
-    title.textContent =
-      draft.name +
-      (result.imported ? " · Importvorschau · " + draft.units.length + " Einheiten" : " · Vorschau");
-    for (const text of changes) {
-      const item = document.createElement("li");
-      item.textContent = text;
-      list.append(item);
-    }
-    apply.className = "btn primary";
-    apply.textContent = "Als neue Variante übernehmen";
-    apply.onclick = () => {
-      if (version !== JSON.stringify(current()) || variants().some((v) => v.name === draft.name)) {
-        apply.disabled = true;
-        apply.textContent = "Stand geändert. Bitte neu erstellen.";
-        return;
-      }
-      apply.disabled = true;
-      apply.textContent = "Variante übernommen";
-      attachments.clear();
-      if (pane.matches(":modal")) toggle(false);
-      createVariant(draft, result.imported);
-    };
-    panel.append(title);
-    if (result.imported) {
-      const { html, mainBounds: b } = layoutChart({
-        units: draft.units,
-        width: 1440,
-        height: 840,
-        autoFit: true,
-        fullRows: false,
-      });
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("xmlns", svg.namespaceURI);
-      svg.setAttribute("viewBox", [b.x, b.y, b.w, b.h].join(" "));
-      svg.setAttribute("font-family", "Segoe UI, sans-serif");
-      svg.innerHTML = html;
-      svg.querySelectorAll(".adder,.outline").forEach((el) => el.remove());
-      const image = document.createElement("img");
-      image.alt = "Organigramm aus der Vorlage";
-      image.src =
-        "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-      const details = document.createElement("details"),
-        summary = document.createElement("summary");
-      summary.textContent = "Einheiten und Zuordnungen prüfen";
-      details.append(summary, list);
-      panel.append(image, details);
-    } else {
-      const details = document.createElement("details");
-      const summary = document.createElement("summary");
-      summary.textContent =
-        changes.length === 1 ? "1 Änderung prüfen" : changes.length + " Änderungen prüfen";
-      details.open = changes.length <= 4;
-      details.append(summary, list);
-      panel.append(impactTable(current(), draft), details);
-    }
-    const note = document.createElement("span");
-    note.className = "hint";
-    note.textContent = "Die Variante enthält eine Kurznotiz. Die vollständige Antwort bleibt im Chatverlauf.";
-    turn.changes = changes;
-    panel.append(note, apply);
-    entry.append(panel);
+  function accept(draft, imported, inPlace) {
+    attachments.clear();
+    if (pane.matches(":modal")) toggle(false);
+    applyProposal(draft, imported, inPlace);
+  }
+  function refresh() {
+    update();
+    if (!proposals.length) return;
+    const version = JSON.stringify(current());
+    if (previewVersion === version) return;
+    previewVersion = version;
+    for (const proposal of proposals) proposal.earlier();
   }
   function settings(open) {
     config.hidden = !open;
@@ -326,6 +232,7 @@ export function initAgent(current, variants, createVariant) {
   }
   function clear(keepAttachments = false, reset = true) {
     restoreId++;
+    proposals.length = 0;
     replies.reset();
     if (reset) archive.reset();
     stop();
@@ -344,7 +251,7 @@ export function initAgent(current, variants, createVariant) {
     let content = result.text;
     if (result.citations.length)
       content += "\nBelegte Quellen: " + JSON.stringify(result.citations.map((c) => c.url));
-    if (turn.changes)
+    if (result.plan)
       content +=
         "\nFrüherer Vorschlag für " +
         turn.stand +
@@ -353,7 +260,7 @@ export function initAgent(current, variants, createVariant) {
     history.push({ role: "user", content: turn.prompt }, { role: "assistant", content });
     history = history.slice(-14);
   }
-  function answer(turn, version, allowPlan) {
+  function answer(turn, submitted, digest) {
     const { result } = turn;
     const entry = message(
       (result.researched ? "OrgadO · Webrecherche" : "OrgadO · KI") + " · " + turn.stand,
@@ -376,28 +283,22 @@ export function initAgent(current, variants, createVariant) {
     }
     replies.bind(renderReport(entry, result, turn.attachment), turn);
     if (result.plan) {
-      if (allowPlan) {
-        try {
-          previewPlan(entry, result, version, turn);
-        } catch {
-          message(
-            "Entwurf nicht anwendbar",
-            "Zuordnungen oder Quellen sind unvollständig. Bitte den Entwurf präzisieren.",
-            "error",
-          );
-        }
-      } else {
-        const details = document.createElement("details"),
-          summary = document.createElement("summary");
-        summary.textContent = "Früherer Entwurf · " + result.plan.name;
-        details.append(summary);
-        for (const text of turn.changes || []) {
-          const item = document.createElement("p");
-          item.textContent = text;
-          details.append(item);
-        }
-        entry.append(details);
-      }
+      const version = JSON.stringify(current());
+      previewVersion = version;
+      const proposal = proposalView(
+        entry,
+        turn,
+        [...sources.keys()],
+        { current, variants, choose, accept },
+        submitted,
+      );
+      proposals.push(proposal);
+      const token = restoreId;
+      if (turn.stamp && digest)
+        digest.then((stamp) => {
+          if (token === restoreId && turn.stamp === stamp && version === JSON.stringify(current()))
+            proposal.exact();
+        });
     }
     remember(turn);
     return entry;
@@ -407,8 +308,7 @@ export function initAgent(current, variants, createVariant) {
     if (!thread) return;
     applyPreferences(thread.settings);
     $("agent-welcome").hidden = true;
-    const version = JSON.stringify(current()),
-      token = restoreId;
+    const version = JSON.stringify(current());
     let digest;
     for (const turn of thread.turns) {
       if (turn.local) {
@@ -416,15 +316,8 @@ export function initAgent(current, variants, createVariant) {
         continue;
       }
       message(userLabel(turn.attachment), turn.prompt, "user");
-      const entry = answer(turn, version, false);
-      if (turn.stamp && turn.changes)
-        (digest ??= fingerprint(version)).then((stamp) => {
-          if (token !== restoreId || turn.stamp !== stamp || version !== JSON.stringify(current())) return;
-          try {
-            previewPlan(entry, turn.result, version, turn);
-            entry.querySelector(":scope > details")?.remove();
-          } catch {}
-        });
+      if (turn.result.plan && turn.stamp) digest ??= fingerprint(version);
+      answer(turn, undefined, digest);
     }
     update();
     bottom();
@@ -603,7 +496,7 @@ export function initAgent(current, variants, createVariant) {
     $("agent-welcome").hidden = true;
     $("agent-wait").hidden = false;
     const live = liveAnswer(log, active.signal);
-    const stand = current().name;
+    const { name: stand, id: standId } = current();
     input.value = "";
     const names = attachments.names();
     let attachment;
@@ -629,11 +522,12 @@ export function initAgent(current, variants, createVariant) {
       const turn = { prompt: content, stand, result, attachment };
       if (result.plan) {
         live.progress("preview");
+        turn.standId = standId;
         turn.stamp = await fingerprint(version);
       }
       if (active.signal.aborted) return;
       progress = live.finish();
-      answerEntry = answer(turn, version, version === JSON.stringify(current()));
+      answerEntry = answer(turn, version);
       archive.add(turn, chatSettings());
       replies.sent();
     } catch (error) {
@@ -676,7 +570,7 @@ export function initAgent(current, variants, createVariant) {
     });
   }
   return {
-    refresh: update,
+    refresh,
     hasPendingInput: () => !!(controller || composedText() || attachments.busy || attachments.names().length),
     archive,
     openProject: (history) => archive.openProject(history, chatSettings()),

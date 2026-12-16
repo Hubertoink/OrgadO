@@ -43,7 +43,7 @@ function wrap(text, width, size, weight) {
   return lines;
 }
 
-export function layoutChart({ units, width, height, fullRows, autoFit, zoom, showVK = true }) {
+export function layoutChart({ units, width, height, fullRows, autoFit, zoom, showVK = true, locks }) {
   const staffing = showVK ? vkTotals(units) : new Map();
   const root = units.find((u) => u.id === rootId);
   const short = height < 490,
@@ -233,7 +233,7 @@ export function layoutChart({ units, width, height, fullRows, autoFit, zoom, sho
       '<g class="links" fill="none" stroke="#a9b0bd" stroke-width="1.25"><path d="' +
       edges.join(" ") +
       '"/></g>';
-    return { w: tree.tw, h: far, html: links + rendered.map((n) => nodeSVG(n, short)).join("") };
+    return { w: tree.tw, h: far, html: links + rendered.map((n) => nodeSVG(n, short, locks)).join("") };
   }
   const pad = width < 900 ? 12 : 24,
     main = branch(root);

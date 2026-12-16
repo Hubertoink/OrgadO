@@ -21,6 +21,9 @@ import {
   formatVK,
   validVK,
   vkTotals,
+  branchLocks,
+  verifyBranchLocks,
+  LockedBranchError,
 } from "./model.js";
 import { icon } from "./icons.js";
 import { esc, label } from "./cards.js";
@@ -28,6 +31,7 @@ import { clamp, layoutChart, minimumZoom } from "./layout.js";
 import { showRing, showColorRing, showCopyRing, ring } from "./ring.js";
 import { enableInstallation } from "./install.js";
 import { enableUpdates } from "./updates.js";
+import { taskCards } from "./task-cards.js";
 import { initAgent } from "./agent.js";
 import { projectHistory } from "./chat-file.js";
 
@@ -48,6 +52,7 @@ try {
   $("io-warning").textContent =
     "Lokaler Speicher nicht verfügbar oder ungültig. Bitte speichere Änderungen über Projekt als Datei.";
 }
+let locks;
 let mode = "chart",
   baseId = null,
   editId = null,
@@ -61,7 +66,18 @@ const get = (id) => units().find((u) => u.id === id);
 const agent = initAgent(
   current,
   () => db.variants,
-  (draft, imported) => {
+  choose,
+  (draft, imported, inPlace) => {
+    if (inPlace) {
+      if (imported || db.current === "ist") return;
+      change(
+        () => {
+          current().units = draft.units;
+        },
+        "Änderungen in „" + current().name + "“ übernommen",
+      );
+      return;
+    }
     baseId = db.current;
     mode = "chart";
     autoFit = true;
@@ -98,8 +114,17 @@ function change(action, msg, focus, projectChange = null) {
   action();
   try {
     validate(db);
-  } catch {
+    if (!projectChange) {
+      for (const stand of old.variants) {
+        if (!stand.units.some((u) => u.locked)) continue;
+        const next = db.variants.find((v) => v.id === stand.id);
+        if (next) verifyBranchLocks(stand.units, next.units, true);
+      }
+    }
+  } catch (error) {
     db = old;
+    locks = branchLocks(units());
+    if (error instanceof LockedBranchError) return notify(error.message);
     notify("Diese Änderung ist nicht möglich. Prüfe die Hierarchie und die Eingaben.");
     return;
   }
@@ -115,7 +140,10 @@ function historyMove(from, to) {
   const { project, projectChange } = from.pop();
   to.push({ project: db, projectChange: projectChange && agent.archive.bookmark() });
   db = project;
-  if (projectChange) agent.archive.resume(projectChange);
+  if (projectChange) {
+    tasks.clear();
+    agent.archive.resume(projectChange);
+  }
   persist();
   render();
   notify(from === undoStack ? "Änderung rückgängig gemacht" : "Änderung wiederholt");
@@ -128,6 +156,7 @@ function choose(id) {
   render();
 }
 function render(focus) {
+  locks = branchLocks(units());
   agent.refresh();
   const v = current(),
     sg = units().filter((u) => u.type === "Sachgebiet"),
@@ -225,6 +254,21 @@ const chart = $("chart"),
   canvas = $("canvas"),
   stage = $("stage");
 
+const tasks = taskCards({
+  chart,
+  canvas,
+  current,
+  get,
+  protectedBy: (id) => locks.owners.get(id),
+  exists: (stand, id) => db.variants.find((v) => v.id === stand)?.units.some((u) => u.id === id),
+  save(id, value) {
+    if (get(id).tasks === value) return;
+    change(() => {
+      get(id).tasks = value;
+    }, "Aufgaben gespeichert");
+  },
+  notify,
+});
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const overlays = [...document.querySelectorAll(".head .intro > *, .head .segments")];
 function coversCard(box, card) {
@@ -310,7 +354,16 @@ function draw(focus, animate = true) {
   drawnHeight = height;
   $("toggle-vk").setAttribute("aria-pressed", !db.hideVK);
   $("toggle-vk").title = db.hideVK ? "Stellenanteile anzeigen" : "Stellenanteile ausblenden";
-  const result = layoutChart({ units: units(), width, height, fullRows, autoFit, zoom, showVK: !db.hideVK });
+  const result = layoutChart({
+    units: units(),
+    width,
+    height,
+    fullRows,
+    autoFit,
+    zoom,
+    locks,
+    showVK: !db.hideVK,
+  });
   const { left, top, right, bottom, viewTop, html } = result;
   mainBounds = result.mainBounds;
   zoom = result.zoom;
@@ -330,6 +383,7 @@ function draw(focus, animate = true) {
   }
   if (focus) reveal(focus);
   animateLayout(before);
+  tasks.refresh();
 }
 // Fit into the full canvas first. Leave space only for overlays that actually
 // obscure a card. Manual panning removes the inset without moving the pointer.
@@ -356,6 +410,8 @@ function positionChart(viewOffset = null) {
   }
 }
 function sizeChart() {
+  tasks.schedule();
+  chart.style.setProperty("--corner-scale", clamp(1 / zoom, 0.7, 1.3));
   chart.setAttribute("width", layout.w * zoom);
   chart.setAttribute("height", layout.h * zoom);
   $("scale").textContent = Math.round(zoom * 100) + " %";
@@ -490,6 +546,14 @@ function updateStands() {
   const all = available === selected.length;
   $("stand-all").hidden = available < 2;
   $("stand-all").textContent = all ? "Nur aktueller Stand" : "Alle verfügbaren";
+  const owner = locks.owners.get(editId);
+  if (owner) {
+    $("stand-info").hidden = true;
+    $("apply").disabled = owner.id !== editId || $("locked").checked;
+    $("apply").textContent = "Zweig entsperren";
+    return;
+  }
+  $("stand-info").hidden = false;
   $("apply").disabled = !!editId && !selected.length;
   $("apply").textContent = !editId
     ? "Hinzufügen"
@@ -516,7 +580,8 @@ function showStands(unit) {
       check.type = "checkbox";
       check.value = stand.id;
       check.checked = stand.id === db.current;
-      check.disabled = !match;
+      const protectedUnit = match && branchLocks(stand.units).owners.has(unit.id);
+      check.disabled = !match || protectedUnit;
       check.setAttribute("aria-label", stand.name);
       const name = document.createElement("span");
       name.textContent = stand.name;
@@ -526,9 +591,9 @@ function showStands(unit) {
         name.append(alias);
       }
       row.append(check, name);
-      if (!match || check.checked) {
+      if (!match || check.checked || protectedUnit) {
         const status = document.createElement("small");
-        status.textContent = match ? "Aktuell" : "Fehlt";
+        status.textContent = !match ? "Fehlt" : protectedUnit ? "Gesperrt" : "Aktuell";
         if (!match) row.title = "Diese Einheit ist in diesem Stand nicht vorhanden.";
         row.append(status);
       }
@@ -536,6 +601,7 @@ function showStands(unit) {
     }
   updateStands();
 }
+$("locked").onchange = updateStands;
 $("stand-list").onchange = updateStands;
 $("stand-all").onclick = () => {
   const selectAll = !!$("stand-list").querySelector("input:enabled:not(:checked)");
@@ -563,7 +629,22 @@ function edit(id = null, parentId = null, position = null) {
   const unit = id ? get(id) : null,
     isRoot = id === rootId;
   if (id && !unit) return;
+  if (locks.owners.has(parentId)) return notify("Dieser Zweig ist gesperrt.");
   editId = id;
+  const owner = locks.owners.get(id);
+  const fixed = locks.fixed.has(id);
+  $("lock-option").hidden = !unit;
+  $("locked").checked = !!owner;
+  $("locked").disabled = !!owner && owner.id !== id;
+  $("unit-data").disabled = !!owner;
+  $("lock-label").textContent = owner ? "Zweig gesperrt" : "Zweig sperren";
+  $("lock-hint").textContent = !owner
+    ? "Schützt diese Einheit und alle Untereinheiten vor Änderungen durch dich und die KI."
+    : owner.id === id
+      ? "Entferne das Häkchen und bestätige unten, um den Zweig zu entsperren."
+      : "Zum Entsperren das Schloss bei „" + label(owner) + "“ öffnen.";
+  $("parent").disabled = fixed;
+  $("staff-layout").disabled = fixed;
   const p = get(parentId);
   const data =
     unit ||
@@ -574,7 +655,11 @@ function edit(id = null, parentId = null, position = null) {
       !parentId || parentId === rootId ? "Sachgebiet" : p?.type === "Sachgebiet" ? "Jugendhaus" : "Angebot",
       { scope: parentId === rootId ? "Dezentral" : p?.scope || "Dezentral" },
     );
-  $("editor-heading").textContent = unit ? "Einheit bearbeiten" : "Einheit hinzufügen";
+  $("editor-heading").textContent = owner
+    ? "Einheit ansehen"
+    : unit
+      ? "Einheit bearbeiten"
+      : "Einheit hinzufügen";
   $("type").replaceChildren(
     ...Object.keys(types)
       .filter((t) => (isRoot ? t === "Abteilung" : t !== "Abteilung"))
@@ -592,7 +677,7 @@ function edit(id = null, parentId = null, position = null) {
   $("name").setCustomValidity("");
   $("name").placeholder = data.type === "Sachgebiet" ? "z. B. Nordwest" : "Name der Einheit";
   $("scope-label").hidden = $("parent-label").hidden = isRoot;
-  $("delete").hidden = !unit || isRoot;
+  $("delete").hidden = !unit || isRoot || fixed;
   $("details").open = false;
   if (!isRoot) {
     const excluded = unit ? descendants(unit.id, units()) : new Set();
@@ -600,7 +685,10 @@ function edit(id = null, parentId = null, position = null) {
     function append(u, depth = 0) {
       if (excluded.has(u.id)) return;
       const title = (depth ? "  ".repeat(depth) + "↳ " : "") + label(u);
-      options.push(new Option(title, u.id));
+      const blocked = locks.owners.has(u.id);
+      const option = new Option(title + (blocked ? " · Gesperrt" : ""), u.id);
+      option.disabled = blocked;
+      options.push(option);
       for (const c of units()) if (c.parent === u.id) append(c, depth + 1);
     }
     append(get(rootId));
@@ -619,8 +707,13 @@ function edit(id = null, parentId = null, position = null) {
   initialFields = unit ? readUnitForm(id, data.vk) : null;
   $("editor").showModal();
   $("editor").querySelector(".fields").scrollTop = 0;
-  $("name").focus();
-  $("name").select();
+  if (owner) {
+    if (owner.id === id) $("locked").focus();
+    else $("editor").querySelector("[data-close]").focus();
+  } else {
+    $("name").focus();
+    $("name").select();
+  }
 }
 function updateStaffChoice() {
   $("staff-label").hidden = $("type").value !== "Stabsstelle" || !["", rootId].includes($("parent").value);
@@ -645,6 +738,7 @@ $("parent").onchange = () => {
 $("name").oninput = () => $("name").setCustomValidity("");
 function readUnitForm(id, vk) {
   const u = { id, parent: id === rootId ? null : $("parent").value || null };
+  if (editId && $("locked").checked) u.locked = true;
   if (vk !== undefined) u.vk = vk;
   if (!editId && !u.parent && newPosition) u.position = newPosition;
   for (const f of fields) u[f] = $(f).value.trim();
@@ -666,6 +760,14 @@ function standError(text) {
 }
 $("unit-form").onsubmit = (e) => {
   e.preventDefault();
+  const owner = locks.owners.get(editId);
+  if (owner) {
+    if (owner.id === editId && !$("locked").checked) {
+      $("editor").close();
+      toggleLock(editId);
+    }
+    return;
+  }
   if (!$("name").value.trim()) {
     $("name").setCustomValidity("Bitte eine Bezeichnung eingeben.");
     $("name").reportValidity();
@@ -686,6 +788,15 @@ $("unit-form").onsubmit = (e) => {
   if (editId && !changed.length) {
     $("editor").close();
     return;
+  }
+  for (const stand of targets) {
+    const guard = branchLocks(stand.units);
+    if (
+      guard.owners.has(id) ||
+      (changed.includes("parent") && guard.fixed.has(id)) ||
+      ((!editId || changed.includes("parent")) && guard.owners.has(u.parent))
+    )
+      return standError("Eine Zweigsperre in „" + stand.name + "“ verhindert diese Zuordnung.");
   }
   if (changed.includes("parent") && u.parent) {
     for (const stand of targets) {
@@ -816,7 +927,38 @@ editor.addEventListener("click", (e) => {
   pressedBackdrop = false;
 });
 $("add").onclick = () => edit();
+function toggleLock(id) {
+  const unit = get(id),
+    owner = locks.owners.get(id);
+  if (!unit || (owner && owner.id !== id)) return;
+  change(
+    () => {
+      if (owner) delete unit.locked;
+      else unit.locked = true;
+    },
+    "Zweig „" + label(unit) + (owner ? "“ entsperrt" : "“ gesperrt"),
+  );
+  if (!reducedMotion.matches)
+    chart
+      .querySelector('[data-lock="' + id + '"] .corner-face')
+      ?.animate([{ scale: "0.8" }, { scale: "1.12" }, { scale: "1" }], { duration: 200, easing: "ease-out" });
+}
 function activate(target) {
+  const doc = target.closest("[data-tasks]");
+  if (doc) {
+    const card = tasks.toggle(doc.dataset.tasks);
+    if (card.open && doc.matches(":focus-visible"))
+      card.panel.querySelector("textarea").focus({ preventScroll: true });
+    return;
+  }
+  const lock = target.closest("[data-lock]");
+  if (lock) {
+    const id = lock.dataset.lock;
+    const focused = document.activeElement === lock && lock.matches(":focus-visible");
+    toggleLock(id);
+    if (focused) chart.querySelector('[data-lock="' + id + '"]')?.focus({ preventScroll: true });
+    return;
+  }
   const item = target.closest("[data-node],[data-add]");
   if (!item) return;
   if (item.dataset.add) edit(null, item.dataset.add);
@@ -891,17 +1033,28 @@ function openRing(id, x, y) {
   closeMenus();
   const u = get(id),
     position = boardPoint(x, y);
-  const add = ["plus", u ? "Darunter" : "Neue Einheit", () => edit(null, id || null, position)];
-  const paste = ["paste", "Einfügen", clipboard && (() => pasteBranch(clipboard, id || null, position))];
+  const owner = locks.owners.get(id);
+  const movable = id !== rootId && !locks.fixed.has(id);
+  const add = ["plus", u ? "Darunter" : "Neue Einheit", !owner && (() => edit(null, id || null, position))];
+  const paste = [
+    "paste",
+    "Einfügen",
+    !owner && clipboard && (() => pasteBranch(clipboard, id || null, position)),
+  ];
   const actions = u
     ? [
-        ["edit", "Bearbeiten", () => edit(id)],
-        ["palette", "Kartenfarbe", () => chooseCardColor(u, x, y)],
+        ["edit", owner ? "Ansehen" : "Bearbeiten", () => edit(id)],
+        [
+          owner ? "unlock" : "lock",
+          owner ? "Entsperren" : "Sperren",
+          (!owner || owner.id === id) && (() => toggleLock(id)),
+        ],
+        ["palette", "Kartenfarbe", !owner && (() => chooseCardColor(u, x, y))],
         add,
         ["copy", "Kopieren", id !== rootId && (() => chooseCopy(id, x, y))],
         paste,
-        ["bin", "Löschen", id !== rootId && (() => removeUnit(id))],
-        ["unlink", "Lösen", u.parent && (() => moveBranch(id, null))],
+        ["bin", "Löschen", movable && (() => removeUnit(id))],
+        ["unlink", "Lösen", movable && u.parent && (() => moveBranch(id, null))],
       ]
     : [
         add,
@@ -948,7 +1101,7 @@ stage.addEventListener("pointerdown", (e) => {
   }
   blockClick = false;
   const middle = e.button === 1 && e.pointerType === "mouse";
-  if (!middle && (e.button !== 0 || e.target.closest("[data-add]"))) return;
+  if (!middle && (e.button !== 0 || e.target.closest("[data-add],[data-lock],[data-tasks]"))) return;
   if (middle) e.preventDefault();
   const node = middle ? null : e.target.closest("[data-node]"),
     id = node?.dataset.node;
@@ -984,6 +1137,7 @@ function siblingIds(id) {
     .map((n) => n.id);
 }
 function reorder(id, anchor, after) {
+  if (locks.fixed.has(id)) return notify("Der Zweig ist durch eine Sperre fixiert.");
   const peers = siblingIds(id);
   const old = peers.indexOf(id);
   let into = peers.indexOf(anchor);
@@ -1073,6 +1227,15 @@ function startDrag(p) {
     stage.classList.add("pan");
     return;
   }
+  if (locks.fixed.has(p.id)) {
+    p.blocked = true;
+    notify(
+      locks.owners.has(p.id)
+        ? "Dieser Zweig ist gesperrt."
+        : "Eine Untereinheit ist gesperrt. Der Zweig bleibt an seiner Position.",
+    );
+    return;
+  }
   p.reject = descendants(p.id, units());
   p.slots = siblingSlots(p);
   const rect = p.node.querySelector(".card").getBoundingClientRect();
@@ -1105,7 +1268,7 @@ function updateDrag(p) {
   const id = node?.dataset.node;
   p.stand = tab?.dataset.stand;
   p.dest = id || null;
-  p.valid = !!tab || (canvas.contains(under) && (!id || !p.reject.has(id)));
+  p.valid = !!tab || (canvas.contains(under) && (!id || (!p.reject.has(id) && !locks.owners.has(id))));
   p.slot = !tab && !p.copy && canvas.contains(under) ? findSlot(p, x, y) : null;
   insertion.hidden = !p.slot;
   if (p.slot) p.valid = true;
@@ -1121,7 +1284,9 @@ function updateDrag(p) {
   const hint = p.slot
     ? (p.slot.after ? "Nach " : "Vor ") + label(get(p.slot.anchor)) + " einfügen"
     : !p.valid
-      ? "Abbrechen"
+      ? locks.owners.has(id)
+        ? "Zweig gesperrt"
+        : "Abbrechen"
       : tab
         ? "Kopie in „" + tab.textContent + "“"
         : id
@@ -1168,6 +1333,7 @@ stage.addEventListener("pointermove", (e) => {
   if (!p.started && Math.hypot(dx, dy) < 7) return;
   clearTimeout(p.hold);
   if (!p.started) startDrag(p);
+  if (p.blocked) return;
   if (!p.reject) {
     if (p.middle && !(e.buttons & 4)) return cancelDrag();
     if (!stage.classList.contains("pannable")) {
@@ -1503,7 +1669,11 @@ document.addEventListener("keydown", (e) => {
     closeMenus();
     cancelDrag();
   }
-  if (e.target.closest?.("#agent") || document.querySelector("dialog:modal") || !(e.ctrlKey || e.metaKey))
+  if (
+    e.target.closest?.("#agent,#task-layer") ||
+    document.querySelector("dialog:modal") ||
+    !(e.ctrlKey || e.metaKey)
+  )
     return;
   if (pointer) return;
   const k = e.key.toLowerCase();
@@ -1618,7 +1788,7 @@ $("save").onclick = () => {
 };
 $("export").onclick = () => {
   const svg = chart.cloneNode(true);
-  svg.querySelectorAll(".adder,.outline,.free").forEach((el) => el.remove());
+  svg.querySelectorAll(".adder,.outline,.branch-lock,.task-toggle,.free").forEach((el) => el.remove());
   svg.querySelectorAll("g").forEach((el) => {
     for (const a of Array.from(el.attributes))
       if (["tabindex", "class", "data-node", "role", "aria-label"].includes(a.name))
@@ -1626,6 +1796,7 @@ $("export").onclick = () => {
   });
   const { x, y, w, h } = mainBounds;
   svg.removeAttribute("id");
+  svg.removeAttribute("style");
   svg.setAttribute("width", w);
   svg.setAttribute("height", h + 35);
   svg.setAttribute("viewBox", [x, y - 35, w, h + 35].join(" "));
@@ -1665,6 +1836,7 @@ $("print").onclick = () => {
   window.print();
 };
 function replaceProject(project, history = null) {
+  tasks.clear();
   clipboard = null;
   const previous = agent.archive.bookmark();
   $("popup").close();
@@ -1683,21 +1855,23 @@ function replaceProject(project, history = null) {
   );
   agent.openProject(history);
 }
-const replaceInfo =
-  "Das aktuelle Projekt wird ersetzt. Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
+const replaceInfo = () =>
+  "Das aktuelle Projekt wird ersetzt. " +
+  (tasks.pending() ? "Ungespeicherte Aufgabenentwürfe gehen dabei verloren. " : "") +
+  "Über „Projekt speichern“ kannst du vorher eine Kopie sichern.";
 $("new").onclick = () =>
   popup(
     {
       title: "Leeres Projekt",
       caption: "Name der Abteilung",
       name: "Jugendförderung",
-      text: replaceInfo,
+      text: replaceInfo(),
       ok: "Projekt anlegen",
     },
     (name) => replaceProject(start(name)),
   );
 $("demo").onclick = () =>
-  popup({ title: "Beispiel laden?", text: replaceInfo, ok: "Beispiel laden" }, () =>
+  popup({ title: "Beispiel laden?", text: replaceInfo(), ok: "Beispiel laden" }, () =>
     replaceProject(example()),
   );
 $("load").onclick = () => {
@@ -1730,7 +1904,7 @@ $("upload").onchange = async () => {
           (project.variants.length === 1 ? " Stand" : " Ständen") +
           " öffnen? " +
           warning +
-          replaceInfo,
+          replaceInfo(),
         ok: "Öffnen",
       },
       () => replaceProject(project, history && $("open-with-chats").checked ? history : null),
@@ -1749,5 +1923,5 @@ $("upload").onchange = async () => {
 if (desktop) $("save-state").textContent = "Automatische Sicherung auf diesem PC";
 if (!restored) $("save-state").textContent = "Als Datei speichern";
 render();
-if (desktop?.update) enableUpdates(desktop, agent, notify);
+if (desktop?.update) enableUpdates(desktop, agent, notify, tasks);
 if (!desktop && location.protocol !== "file:") enableInstallation();

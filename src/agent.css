@@ -167,7 +167,36 @@
 #agent .proposal li + li {
   margin-top: 6px;
 }
-#agent .proposal button {
+#agent .earlier-plan {
+  scroll-margin-top: 48px;
+}
+#agent .earlier-plan > summary span,
+#agent .proposal-status summary {
+  color: var(--blue-dark);
+  font-weight: 600;
+  margin-top: 6px;
+}
+#agent .earlier-plan > summary span {
+  display: block;
+}
+#agent .earlier-plan p {
+  margin: 8px 0;
+}
+#agent .review-warning {
+  border-left: 3px solid #ae7428;
+  padding: 8px 10px;
+  background: #fff7e7;
+  color: #724912;
+  font-size: 13px;
+}
+#agent .proposal .previous-tasks p {
+  margin: 0;
+  background: white;
+  padding: 8px;
+  white-space: pre-wrap;
+}
+#agent .proposal button,
+#agent .earlier-plan button {
   white-space: normal;
   height: auto;
   padding: 10px;

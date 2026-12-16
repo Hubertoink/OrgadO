@@ -62,6 +62,20 @@ Das Organigramm lässt sich bis direkt unter die Hauptnavigation verschieben. Zw
 
 Die Abteilung bleibt der feste Ausgangspunkt des Organigramms. Bei Platzkonflikten verschiebt OrgadO freie Zweige so, dass sich die Karten nicht überdecken. Die Option für reduzierte Bewegung im Betriebssystem wird berücksichtigt.
 
+### Zweige sperren
+
+Bewege den Mauszeiger über eine Karte und klicke oben rechts auf das offene Schloss. Das geschlossene Schloss bleibt am Anfang des gesperrten Zweigs sichtbar. Auf Touchgeräten kannst du im Ringmenü **Sperren** wählen oder im Editor **Zweig sperren** aktivieren und speichern.
+
+Die Sperre schützt die Einheit und alle Untereinheiten vor Änderungen, Löschen, Verschieben und dem Andocken weiterer Einheiten. Auch übergeordnete Zweige lassen sich dann nicht mehr verschieben. Andere Zweige kannst du weiter bearbeiten. Die automatische Anordnung auf der Fläche bleibt flexibel. Zum Entsperren klicke auf das geschlossene Schloss. Eigene Sperren weiter unten im Zweig bleiben bestehen.
+
+Sperren werden mit dem jeweiligen Stand gespeichert und in neue Varianten übernommen. Der KI-Assistent erhält sie im Projektkontext. OrgadO prüft auch früher erstellte Entwürfe vor der Übernahme und weist Vorschläge zurück, die eine Sperre verletzen.
+
+### Aufgaben direkt vergleichen
+
+Klicke unten links auf das Dokumentsymbol einer Karte. Öffne weitere Aufgabenkarten zum Vergleichen. Die Karten liegen über dem Organigramm, du kannst weiter zoomen und die Ansicht verschieben. Ein erneuter Klick auf das Dokument oder das Kreuz schließt die Aufgabenkarte.
+
+Klicke ins Textfeld und speichere mit dem Diskettensymbol oder **Strg + S**. Die Änderung gilt im aktuellen Stand und lässt sich rückgängig machen. In gesperrten Zweigen kannst du die Aufgaben lesen. Ein orange markiertes Dokument enthält ungespeicherte Änderungen. Diese bleiben beim Zuklappen und beim Wechsel der Variante im Arbeitsspeicher. Speichere sie vor einem Projektwechsel oder vor dem Schließen der App.
+
 ### Eine Einheit in mehreren Ständen bearbeiten
 
 Im Editor ist unter **Bearbeitet wird** zunächst der aktuelle Stand ausgewählt. Markiere weitere Stände einzeln oder wähle **Alle verfügbaren**. Eine ausgegraute Zeile bedeutet, dass die Einheit in diesem Stand fehlt. OrgadO erkennt sie an ihrer internen Kennung. Ein abweichender Name steht unter dem Namen der Variante.
@@ -89,7 +103,8 @@ Nach der Einrichtung schreibst du direkt in den Chat. Der Assistent entscheidet 
 
 - „Vergleiche die Leitungsspannen in allen Varianten.“ Der Assistent kann die Stände anhand der Projektdaten vergleichen.
 - „Wer leitet aktuell die Jugendförderung und die Sachgebiete in Mannheim?“ Bei einer Webrecherche zeigt der Chat die verfügbaren Quellen als Links. Prüfe Veröffentlichungsdatum und Funktion vor der Übernahme einer Besetzung.
-- „Entwirf eine Variante mit acht Sachgebieten und begründe die Zuordnung der Einrichtungen.“ Die Vorschau zeigt die vorgeschlagenen Änderungen am aktiven Stand. Du kannst im Chat nachbessern lassen. Erst **Als neue Variante übernehmen** erzeugt eine Kopie. Bestehende Stände bleiben erhalten.
+- „Entwirf eine Variante mit acht Sachgebieten und begründe die Zuordnung der Einrichtungen.“ Die Vorschau zeigt die vorgeschlagenen Änderungen am aktiven Stand. Du kannst im Chat nachbessern lassen. **Als neue Variante übernehmen** erzeugt eine Kopie und erhält die bisherigen Stände.
+- „Passe in Variante 4 die Aufgaben und die Ausrichtung an.“ Öffne zuerst Variante 4. In der Vorschau kannst du die bisherigen Aufgaben aufklappen. **In „Variante 4“ übernehmen** ändert die angezeigten Einheiten und erhält den Namen und die Notiz der Variante. Mit **Rückgängig** kannst du die gesamte Übernahme zurücknehmen. Für den Ist-Stand und bei einem Import steht nur die Kopie zur Verfügung.
 
 **Automatisch · Gesamtes Projekt** übermittelt bei jeder Chatnachricht den aktuellen Stand und alle weiteren Varianten einschließlich Zuordnungen, Aufgaben, fachlicher Profile, Notizen, Personen, Funktionen und Quellen an OpenAI. Die Anfrage enthält bis zu sieben vorherige Frage-Antwort-Paare und berücksichtigt bisherige Vorschläge. Der lokale Strukturcheck übermittelt nichts.
 
@@ -120,7 +135,7 @@ Unter **Offene Fragen** kannst du im Chat und in der Leseansicht auf eine Frage 
 
 Das Schließen des Assistenten, der Wechsel zwischen Vergleich und Organigramm, die Auswahl einer anderen Variante und das Rückgängigmachen von Änderungen lassen das Gespräch bestehen. **Neuer Chat** beginnt ein weiteres Gespräch. Beim Öffnen eines anderen Projekts beginnt ebenfalls ein neuer Chat. Unter **Verlauf** lassen sich ältere Gespräche öffnen, fortsetzen und mit dem Papierkorb und einer zweiten Bestätigung löschen.
 
-Das Fortsetzen verwendet den aktuell geöffneten Stand mit den Einstellungen des gewählten Gesprächs. Die alten Chatnachrichten bleiben lesbar. Das Organigramm wird dabei nicht zurückgesetzt. Frühere Vorschläge lassen sich nur übernehmen, wenn der zugrunde liegende Stand übereinstimmt. Die letzte Unterhaltung wird beim Neustart wieder geöffnet. Du kannst den Verlauf ohne API-Schlüssel lesen.
+Das Fortsetzen verwendet den aktuell geöffneten Stand mit den Einstellungen des gewählten Gesprächs. Die alten Chatnachrichten bleiben lesbar. Das Organigramm wird dabei nicht zurückgesetzt. Unter **Früherer Entwurf** berechnet OrgadO die Vorschau aus dem gespeicherten Vorschlag und dem aktuellen Stand der zugehörigen Variante neu. Das funktioniert lokal ohne weitere KI-Anfrage. Prüfe vor der Übernahme auch zwischenzeitlich geänderte Felder. Bei fehlenden Einheiten oder einer uneindeutigen Zuordnung bleibt die Übernahme gesperrt. Die letzte Unterhaltung wird beim Neustart wieder geöffnet. Du kannst den Verlauf ohne API-Schlüssel lesen.
 
 Die Windows-App speichert Verlauf, Quellen und Vorschläge lokal im Benutzerprofil unter `%APPDATA%\OrgadO\Chatverlauf.json`. Die Web-App nutzt dafür den lokalen Browserspeicher. Der Verlauf wird separat gesichert. Eine automatische Synchronisierung zwischen Geräten findet nicht statt.
 
@@ -131,7 +146,7 @@ Die Windows-App speichert Verlauf, Quellen und Vorschläge lokal im Benutzerprof
 3. Speichere die JSON-Datei. Sie enthält alle Projektstände und die ausgewählten Gespräche mit Antworten, Quellen, lokalen Strukturchecks und Vorschlägen. **Die Texte sind im Klartext lesbar und können personenbezogene Angaben enthalten.** Zugangsschlüssel und Originalanhänge werden nicht mitgespeichert.
 4. Öffne die Datei ab OrgadO 0.4.3 über **Projekt → Datei öffnen**. Mit **KI-Verlauf lokal übernehmen** ergänzt du den Verlauf des Geräts. Du kannst das Häkchen entfernen und nur das Projekt öffnen. Bereits vorhandene Gespräche bleiben erhalten. Zum Lesen brauchst du keinen Schlüssel, zum Fortsetzen eine eingerichtete KI-Verbindung.
 
-Beim Import bleiben strengere lokale Einstellungen zu Projektkontext, Personen und Websuche erhalten. Ein früherer Vorschlag lässt sich nur bei passendem Projektstand übernehmen. Die Datei enthält eine Momentaufnahme der abgeschlossenen Nachrichten. Spätere Änderungen und Löschungen wirken sich nicht auf bereits gespeicherte Dateien aus.
+Beim Import bleiben strengere lokale Einstellungen zu Projektkontext, Personen und Websuche erhalten. Auch importierte Vorschläge werden vor der Übernahme am zugehörigen Stand geprüft. Die Datei enthält eine Momentaufnahme der abgeschlossenen Nachrichten. Spätere Änderungen und Löschungen wirken sich nicht auf bereits gespeicherte Dateien aus.
 
 ### Entwurf prüfen und Alternative entwickeln
 

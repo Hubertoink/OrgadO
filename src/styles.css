@@ -1,4 +1,5 @@
 @import "./agent.css";
+@import "./task-cards.css";
 :root {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --paper: #fcfcfa;
@@ -517,7 +518,78 @@ h1 {
 .node.target .outline {
   opacity: 1;
 }
-.node:not([data-node="root"]) {
+#chart :is(.task-toggle, .branch-lock) {
+  color: var(--blue-dark);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  outline: none;
+}
+.corner-face {
+  transform: scale(var(--corner-scale, 1));
+}
+.corner-face rect {
+  fill: white;
+  stroke: #c1ccdf;
+}
+#chart
+  :is(
+    .branch-lock.locked,
+    .branch-lock.inherited,
+    .branch-lock:hover,
+    .task-toggle[aria-expanded="true"],
+    .task-toggle:hover
+  ) {
+  color: white;
+}
+:is(
+    .branch-lock.locked,
+    .branch-lock.inherited,
+    .branch-lock:hover,
+    .task-toggle[aria-expanded="true"],
+    .task-toggle:hover
+  )
+  rect {
+  fill: #273859;
+  stroke: white;
+}
+#chart :is(.task-toggle, .branch-lock):focus-visible rect {
+  stroke: #ecaa42;
+  stroke-width: 2.5;
+}
+#chart .item:is(:hover, :focus-within) :is(.branch-lock, .task-toggle),
+#chart .branch-lock.locked,
+#chart .task-toggle:is([aria-expanded="true"], .dirty) {
+  opacity: 1;
+  pointer-events: auto;
+}
+#chart .task-toggle.dirty rect {
+  stroke: #da8a2b;
+  stroke-width: 2.5;
+}
+@media (hover: none) {
+  #chart .item .task-toggle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+#chart .item .branch-lock.inherited {
+  pointer-events: none;
+}
+#chart.dragging .item :is(.branch-lock, .task-toggle) {
+  pointer-events: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .branch-lock,
+  .task-toggle {
+    transition: opacity 140ms ease;
+  }
+  .corner-face rect {
+    transition: fill 140ms ease;
+  }
+}
+.node:not([data-node="root"]):not(.fixed) {
   cursor: grab;
   touch-action: none;
 }
@@ -940,6 +1012,23 @@ dialog form {
 }
 #editor .fields {
   flex: 1;
+}
+#unit-data {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+#lock-option {
+  font-size: 13px;
+}
+#lock-option .hint {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .save-check {
   display: flex;
@@ -1758,7 +1847,8 @@ td button {
     gap: 10px;
     padding-top: 15px;
   }
-  .intro, .switcher {
+  .intro,
+  .switcher {
     max-width: 100%;
   }
   .legend {
@@ -1794,6 +1884,9 @@ td button {
   .foot,
   .switcher,
   .adder,
+  .branch-lock,
+  .task-toggle,
+  #task-layer,
   .outline,
   #notice,
   dialog,
